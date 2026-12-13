@@ -1,5 +1,7 @@
 # WPaste
 
+官方网站：**[https://paste.wumingai.xyz](https://paste.wumingai.xyz)**
+
 一款原生 macOS 剪贴板管理工具，让复制过的文字、链接、图片和文件随时可找、随手可贴。
 
 使用 Swift 6、SwiftUI、AppKit 和 SwiftData 构建，常驻菜单栏。按下 **⌘⇧V** 打开剪贴板历史，再按一次收起。

@@ -1,0 +1,31 @@
+{
+  "version": "0.1.2",
+  "releasedAt": "2026-10-06",
+  "minMacOS": "15.0",
+  "artifacts": [
+    {
+      "id": "macos-arm64",
+      "label": "macOS (Apple 芯片)",
+      "subtitle": "适用于 M1 / M2 / M3 / M4 芯片 Mac · macOS 15.0+",
+      "format": "DMG",
+      "filename": "WPaste-0.1.2-macOS-arm64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.2-macOS-arm64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-arm64.dmg",
+      "sizeBytes": 3950805,
+      "sizeText": "3.77 MB",
+      "sha256": "082198a0ca1212e88a00ca282684116870dec4296067c5c048805c8ea7fa9e3e"
+    },
+    {
+      "id": "macos-intel",
+      "label": "macOS (Intel 芯片)",
+      "subtitle": "适用于 Intel 处理器 Mac · macOS 15.0+",
+      "format": "DMG",
+      "filename": "WPaste-0.1.2-macOS-x86_64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.2-macOS-x86_64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-x86_64.dmg",
+      "sizeBytes": 3998307,
+      "sizeText": "3.81 MB",
+      "sha256": "34893ecc622cb9a368bece636025deba080e7243d315a3b5811e31389226a80f"
+    }
+  ]
+}

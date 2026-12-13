@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>使用文档 · WPaste</title>
+    <meta
+      name="description"
+      content="3 分钟上手 WPaste：下载与安装、macOS 首次打开放行、辅助功能自动粘贴权限、全部快捷键、Pinboard 分类收藏与本机隐私说明。"
+    />
+    <link rel="canonical" href="https://paste.wumingai.xyz/docs/" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafafa" />
+    <script>
+      (() => {
+        let mode = "system";
+        try {
+          mode = localStorage.getItem("theme") || "system";
+        } catch {}
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const titles = {
+          system: "主题：跟随系统",
+          light: "主题：浅色",
+          dark: "主题：深色",
+        };
+        const apply = () => {
+          const resolved = mode === "system" ? (mq.matches ? "dark" : "light") : mode;
+          document.documentElement.dataset.theme = resolved;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = resolved === "dark" ? "#0b0b0c" : "#fafafa";
+          document.querySelectorAll("button.theme-toggle").forEach((btn) => {
+            btn.dataset.mode = mode;
+            btn.title = titles[mode] || titles.system;
+            btn.setAttribute("aria-label", titles[mode] || titles.system);
+          });
+        };
+        mq.addEventListener("change", () => {
+          if (mode === "system") apply();
+        });
+        window.setThemeMode = (next) => {
+          mode = next;
+          try {
+            if (next === "system") localStorage.removeItem("theme");
+            else localStorage.setItem("theme", next);
+          } catch {}
+          apply();
+        };
+        window.getThemeMode = () => mode;
+        apply();
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="/icon.png?v=20261213" />
+    <link rel="stylesheet" href="/styles.css?v=20261213" />
+    <link rel="stylesheet" href="/docs.css?v=20261213" />
+  </head>
+  <body>
+    <nav class="site-nav-bar" id="nav">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="返回 WPaste 首页">
+          <img class="brand-icon" src="/icon.png?v=20261213" alt="" width="24" height="24" />
+          <span>WPaste</span>
+          <span class="brand-sep" aria-hidden="true">|</span>
+          <span class="brand-sub">使用文档</span>
+        </a>
+
+        <div class="links" id="nav-links" aria-label="主导航">
+          <a href="/">首页</a>
+          <a href="/docs/" class="is-active" aria-current="page">使用文档</a>
+          <a href="/releases/">版本发布</a>
+          <a href="/#downloads">下载客户端</a>
+          <a href="/#contact">联系我</a>
+          <a
+            class="in-menu"
+            href="https://github.com/chujianyun/wpaste"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub 仓库
+          </a>
+        </div>
+
+        <a
+          class="icon-btn gh"
+          href="https://github.com/chujianyun/wpaste"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="GitHub 仓库"
+          aria-label="访问 GitHub 仓库"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+            />
+          </svg>
+        </a>
+
+        <button
+          type="button"
+          class="icon-btn theme-toggle"
+          id="theme-toggle"
+          data-mode="system"
+          title="主题：跟随系统"
+          aria-label="切换浅色/深色主题"
+        >
+          <svg class="i-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="12" rx="2" />
+            <path d="M8 20h8M12 16v4" />
+          </svg>
+          <svg class="i-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="i-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+          </svg>
+        </button>
+
+        <a class="btn small ghost" href="https://training.wumingai.xyz" target="_blank" rel="noopener noreferrer">悟鸣官网</a>
+        <a class="btn small dl" href="/#downloads">
+          下载 <span class="nav-ver" id="nav-version">v0.1.2</span>
+        </a>
+
+        <button
+          type="button"
+          class="icon-btn menu"
+          id="nav-menu-btn"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="打开导航菜单"
+        >
+          <svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6l-12 12" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <div class="toc-bar">
+      <div class="toc-bar-inner">
+        <button
+          type="button"
+          class="toc-trigger"
+          id="toc-open-btn"
+          aria-expanded="false"
+          aria-controls="doc-sidebar"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h12M4 17h14" />
+          </svg>
+          <span>文档目录</span>
+        </button>
+        <span class="toc-current-label">使用文档</span>
+      </div>
+    </div>
+
+    <div class="toc-scrim" id="toc-scrim"></div>
+
+    <main class="doc-shell">
+      <aside class="doc-sidebar" id="doc-sidebar" aria-label="文档目录">
+        <div class="doc-sidebar-head">
+          <p class="toc-h">目录</p>
+          <button type="button" class="toc-close" id="toc-close-btn" aria-label="关闭目录">✕</button>
+        </div>
+
+        <ul class="doc-nav-list">
+          <li>
+            <a class="doc-nav-page is-active" href="/docs/" aria-current="page">使用文档</a>
+            <ul class="doc-sub-list">
+              <li><a href="#install" class="is-current">1 · 下载与安装</a></li>
+              <li><a href="#first-launch">2 · 首次打开与权限</a></li>
+              <li><a href="#shortcuts">3 · 常用操作与快捷键</a></li>
+              <li><a href="#pinboard">4 · Pinboard 收藏与筛选</a></li>
+              <li><a href="#privacy">5 · 数据存储与隐私</a></li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="doc-sidebar-divider"></div>
+
+        <ul class="doc-nav-list">
+          <li><a class="doc-nav-page" href="/releases/">版本发布记录</a></li>
+          <li><a class="doc-nav-page" href="/#downloads">下载安装包</a></li>
+        </ul>
+      </aside>
+
+      <article class="doc-article">
+        <p class="eyebrow">文档 · 快速上手</p>
+        <h1>WPaste 使用文档</h1>
+        <p class="doc-lede">
+          WPaste 是一款原生 macOS 剪贴板管理工具（需要 macOS 15.0 或更高版本），常驻菜单栏。按下 <code>⌘⇧V</code> 即可浏览、搜索并快速粘贴你复制过的文字、链接、图片与文件。
+        </p>
+
+        <h2 id="install">1 · 下载与安装</h2>
+        <p>
+          前往 <a href="/#downloads">官网下载区</a>，按你的 Mac 芯片选择对应的 DMG 安装包：
+        </p>
+        <ul>
+          <li><strong>Apple 芯片（M1 / M2 / M3 / M4 系列）</strong>：选择 <code>WPaste-0.1.2-macOS-arm64.dmg</code></li>
+          <li><strong>Intel 处理器</strong>：选择 <code>WPaste-0.1.2-macOS-x86_64.dmg</code></li>
+        </ul>
+        <p>
+          打开下载好的 DMG，将 <code>WPaste.app</code> 拖入「应用程序」文件夹后启动。升级新版本前请先退出旧版 WPaste，本机剪贴板历史和所有设置都会完整保留。
+        </p>
+
+        <h2 id="first-launch">2 · 首次打开与权限</h2>
+        <div class="concept-grid">
+          <div class="concept-card">
+            <h3>系统拦截放行</h3>
+            <p>
+              当前版本尚未完成 Apple 公证。首次打开若被系统拦截，可前往「系统设置 → 隐私与安全性」点击「仍要打开」，或在终端执行：
+              <code>xattr -cr "/Applications/WPaste.app"</code>
+            </p>
+          </div>
+          <div class="concept-card">
+            <h3>辅助功能（自动粘贴）</h3>
+            <p>
+              如需选中历史卡片后直接粘贴回原应用，请在「系统设置 → 隐私与安全性 → 辅助功能」勾选 WPaste。未授权时仍可复制到剪贴板，再手动按 <code>⌘V</code> 粘贴。
+            </p>
+          </div>
+        </div>
+
+        <h2 id="shortcuts">3 · 常用操作与快捷键</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>操作</th>
+              <th>默认方式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>打开 / 收起历史面板</td>
+              <td><code>⌘⇧V</code>（可在设置中自定义）</td>
+            </tr>
+            <tr>
+              <td>切换选中的历史记录</td>
+              <td><code>←</code> / <code>→</code> 方向键</td>
+            </tr>
+            <tr>
+              <td>粘贴当前选中项</td>
+              <td><code>回车</code> 或直接点击卡片</td>
+            </tr>
+            <tr>
+              <td>快速粘贴前九项</td>
+              <td>面板内按 <code>⌘1</code> – <code>⌘9</code></td>
+            </tr>
+            <tr>
+              <td>关闭历史面板</td>
+              <td><code>Esc</code> 或再次按下 <code>⌘⇧V</code></td>
+            </tr>
+            <tr>
+              <td>收藏、纯文本粘贴、删除</td>
+              <td>右键点击任意卡片</td>
+            </tr>
+            <tr>
+              <td>打开设置窗口</td>
+              <td>菜单栏「设置…」或历史面板右上角「…」</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2 id="pinboard">4 · Pinboard 收藏与筛选</h2>
+        <ul>
+          <li><strong>按类型与来源检索</strong>：顶部搜索框支持搜索文字内容、链接、文件名以及来源应用名称，并支持按内容类型快速筛选。</li>
+          <li><strong>图片与视频预览</strong>：从访达复制的图片文件会显示缩略图并出现在图片筛选中；视频文件卡片会自动显示首帧预览。</li>
+          <li><strong>Pinboard 分类</strong>：可将常用内容加入多个自定义分类，支持新建、重命名、排序和删除分类。</li>
+          <li><strong>纯文本粘贴</strong>：右键选择「纯文本粘贴」即可去除网页或富文本格式，也可在设置中将其设为默认粘贴行为。</li>
+        </ul>
+
+        <h2 id="privacy">5 · 数据存储与隐私</h2>
+        <p>
+          WPaste 坚持纯本机运行，没有账号系统，也不做任何云端同步：
+        </p>
+        <ul>
+          <li>剪贴板文字、链接、文件位置与收藏数据通过 <code>SwiftData</code> 存储在你的本机。</li>
+          <li>剪贴板图片保存在本机 <code>~/Library/Application Support/WPaste/Images</code> 目录中。</li>
+          <li>支持在设置中配置保留期限（1 天、1 周、1 个月、1 年或永久，默认 1 周）、随时暂停记录、排除指定应用、退出时清空历史。</li>
+          <li>链接预览默认开启，生成预览时可能访问对应网站，如需完全零外网请求可在隐私设置中关闭。</li>
+        </ul>
+      </article>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="links">
+          <a href="/">首页</a>
+          <a href="/docs/">使用文档</a>
+          <a href="/releases/">版本发布</a>
+          <a href="/#downloads">下载客户端</a>
+          <a href="/#contact">联系我</a>
+          <a href="https://github.com/chujianyun/wpaste" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="legal">
+          <span>WPaste · 悟鸣自研</span>
+          <span>原生 macOS 剪贴板工具，数据全留本机</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/app.js?v=20261213" defer></script>
+  </body>
+</html>
