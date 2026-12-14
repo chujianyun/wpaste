@@ -62,6 +62,22 @@ if [[ "$SYNC_NGINX" -eq 1 ]]; then
   echo "==> Syncing Nginx config (${SITE_DOMAIN}, backend port ${SITE_PORT}, ssl=${HAS_CERT}) ..."
   if [[ "$HAS_CERT" == "1" ]]; then
     ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "cat > '$NGINX_CONF_PATH' <<'EOF'
+map \$remote_addr \$wp_client_ip {
+    127.0.0.1 \$http_x_real_ip;
+    ::1       \$http_x_real_ip;
+    default   \$remote_addr;
+}
+
+map \$http_x_forwarded_proto \$wp_forwarded_proto {
+    \"\"      \$scheme;
+    default \$http_x_forwarded_proto;
+}
+
+upstream wuming_paste_stats {
+    server 127.0.0.1:18800;
+    keepalive 8;
+}
+
 server {
     listen ${SITE_PORT};
     listen [::]:${SITE_PORT};
@@ -73,12 +89,53 @@ server {
     absolute_redirect off;
     port_in_redirect off;
 
+    add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
+
     location = /index.html {
         add_header Cache-Control \"no-cache\";
+        add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
     }
 
     location = /releases.json {
         add_header Cache-Control \"no-cache\";
+    }
+
+    location ~ ^/d/v([^/]+)/([^/]+)\$ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 5s;
+    }
+
+    location /api/ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        client_max_body_size 64k;
+    }
+
+    location = /admin {
+        return 301 /admin/;
+    }
+
+    location = /admin/ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        add_header X-Robots-Tag \"noindex, nofollow\" always;
     }
 
     location / {
@@ -123,6 +180,22 @@ EOF
 nginx -t && systemctl reload nginx"
   else
     ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "cat > '$NGINX_CONF_PATH' <<'EOF'
+map \$remote_addr \$wp_client_ip {
+    127.0.0.1 \$http_x_real_ip;
+    ::1       \$http_x_real_ip;
+    default   \$remote_addr;
+}
+
+map \$http_x_forwarded_proto \$wp_forwarded_proto {
+    \"\"      \$scheme;
+    default \$http_x_forwarded_proto;
+}
+
+upstream wuming_paste_stats {
+    server 127.0.0.1:18800;
+    keepalive 8;
+}
+
 server {
     listen ${SITE_PORT};
     listen [::]:${SITE_PORT};
@@ -134,12 +207,53 @@ server {
     absolute_redirect off;
     port_in_redirect off;
 
+    add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
+
     location = /index.html {
         add_header Cache-Control \"no-cache\";
+        add_header Accept-CH \"Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness\" always;
     }
 
     location = /releases.json {
         add_header Cache-Control \"no-cache\";
+    }
+
+    location ~ ^/d/v([^/]+)/([^/]+)\$ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 5s;
+    }
+
+    location /api/ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        client_max_body_size 64k;
+    }
+
+    location = /admin {
+        return 301 /admin/;
+    }
+
+    location = /admin/ {
+        proxy_pass http://wuming_paste_stats;
+        proxy_http_version 1.1;
+        proxy_set_header Connection \"\";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Site-Id \"wpaste\";
+        proxy_set_header X-Real-IP \$wp_client_ip;
+        proxy_set_header X-Forwarded-Proto \$wp_forwarded_proto;
+        add_header X-Robots-Tag \"noindex, nofollow\" always;
     }
 
     location / {

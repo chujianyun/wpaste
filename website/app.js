@@ -149,7 +149,58 @@
     return { isMac: true, recId: "macos-arm64" };
   }
 
+  // 下载与访问统计：接入统一中台 admin.wumingai.xyz（site_id=wpaste）
+  function trackingInfo() {
+    let from = "";
+    let ref = "";
+    try {
+      const page = new URLSearchParams(window.location.search);
+      from = (page.get("from") || page.get("utm_source") || "").slice(0, 64);
+      if (document.referrer) {
+        const u = new URL(document.referrer);
+        if (u.host && u.host !== window.location.host) ref = u.host;
+      }
+    } catch (_) {}
+    return { from, ref };
+  }
+
+  function trackingParams() {
+    const params = new URLSearchParams();
+    const { from, ref } = trackingInfo();
+    if (from) params.set("from", from);
+    if (ref) params.set("ref", ref);
+    const qs = params.toString();
+    return qs ? `?${qs}` : "";
+  }
+
+  function reportVisit() {
+    try {
+      if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return;
+      const { from, ref } = trackingInfo();
+      fetch("/api/visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: window.location.pathname || "/",
+          from,
+          ref,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function toTrackedUrl(url) {
+    if (!url) return url;
+    const m = url.match(/^\.?\/?downloads\/v([^/]+)\/([^/?#]+)$/);
+    const base = m ? `/d/v${m[1]}/${m[2]}` : url.startsWith("/d/") ? url : null;
+    return base ? base + trackingParams() : url;
+  }
+
   function renderDownloads(manifest, env) {
+    (manifest.artifacts || []).forEach((item) => {
+      item.url = toTrackedUrl(item.url);
+    });
     const versionLabel = `v${manifest.version}`;
     const navVer = document.getElementById("nav-version");
     const relVer = document.getElementById("release-version");
@@ -248,12 +299,21 @@
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
     try {
-      const res = await fetch("/releases.json", {
+      let manifest = null;
+      const fetchOpts = {
         cache: "no-store",
         signal: controller ? controller.signal : undefined,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const manifest = await res.json();
+      };
+      try {
+        // 优先读取统一中台清单（自动返回 /d/ 统计下载链接并支持管理端覆盖地址）
+        const live = await fetch("/api/releases", fetchOpts);
+        if (live.ok) manifest = await live.json();
+      } catch (_) {}
+      if (!manifest || !Array.isArray(manifest.artifacts)) {
+        const res = await fetch("/releases.json", fetchOpts);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        manifest = await res.json();
+      }
       renderDownloads(manifest, env);
       renderLatestReleaseChips(manifest);
     } catch (_) {
@@ -393,5 +453,6 @@
     }
   });
 
+  reportVisit();
   init();
 })();
