@@ -13,11 +13,13 @@
 		0CD97FA471CEC05CC9C2DDD7 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA09DA27067536467BF3A0B /* AppSettings.swift */; };
 		118BB37330171ED4685D90FB /* AccessibilityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B7A6D396604F92C8230B2E /* AccessibilityClient.swift */; };
 		129F5E0BE57787E365BD78EC /* PasteboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88B7F3451D99AFF4119323A7 /* PasteboardSnapshot.swift */; };
+		12C45340A6FE9B0CB0066F60 /* SharedChatArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F991252F1A2B5B8DB796812C /* SharedChatArchiveTests.swift */; };
 		1E5FC1F6780946F2C1428188 /* PrivacySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B361885135DF8243C37EFC /* PrivacySettingsView.swift */; };
 		2383FE8196B096A73E56B1CE /* PrivacyFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F265F57467EBC18143F52B /* PrivacyFilterTests.swift */; };
 		248E9A758530134CAB544263 /* ClipboardParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9115F049D408F24EC4B2EC00 /* ClipboardParser.swift */; };
 		25E264E8FE8E797740593ABD /* ClipboardItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265E7B996C1825028DD2E41B /* ClipboardItemTests.swift */; };
 		302B3B0D3F54437B43F8DD89 /* ShortcutRecorderButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52306C3CEB128770C52C1B82 /* ShortcutRecorderButton.swift */; };
+		3543C835C33509024EF87F1D /* ZipArchiveExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4E9D85FECA299F92ABCE42 /* ZipArchiveExtractor.swift */; };
 		375079078392BF0E2C1C7887 /* ContentFingerprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820CAE48D1031FDF6FB447EA /* ContentFingerprint.swift */; };
 		3827975511379D0538AC7C25 /* HistoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A59DF01D57AD0D9F5D8 /* HistoryRepository.swift */; };
 		384D353D37571BD0EFCC46F3 /* HistoryOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FBAB8EC3AC118333856AB88 /* HistoryOverlayView.swift */; };
@@ -28,6 +30,8 @@
 		459DFB7A8B883325F7138B6C /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6724F7B29D19B84F51ACBAA5 /* GeneralSettingsView.swift */; };
 		482F4B8C22717A545F69D018 /* HistoryStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C8BFAD94AD991BBEAA2AA /* HistoryStorageTests.swift */; };
 		4A28FD617DEB105EF4892E17 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F60FFA5ED8E49167C337C67 /* OnboardingView.swift */; };
+		541764E44880AD665BD1C98F /* ZipArchiveExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4E9D85FECA299F92ABCE42 /* ZipArchiveExtractor.swift */; };
+		5AE2F89F7180BB53A8201301 /* SharedChatArchiveFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4D60FC3F31D3E239041F3BC /* SharedChatArchiveFormatter.swift */; };
 		5B7942EF0AD50EA13E284041 /* PasteCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9960C15B36C1BCCA5E97F9C /* PasteCoordinatorTests.swift */; };
 		5C35693C3AE6F827E340C8C4 /* ClipboardCardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F23A2797B52B2C519C1CB0E /* ClipboardCardViewTests.swift */; };
 		5E566EC81D7FC3CBE60DE88B /* ClipboardMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1902BD5D6D24F9D6883ED955 /* ClipboardMonitorTests.swift */; };
@@ -41,6 +45,8 @@
 		916A798C9CEB6F4BE95C862C /* WPasteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF5CE3B752B05127F80C484A /* WPasteApp.swift */; };
 		926B18B097ECD3DD91E75902 /* ShortcutManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE01972DE5CA8881EE220F03 /* ShortcutManagerTests.swift */; };
 		939391FB3DD2DE341E16CC0D /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9F2803853D734C38448945D /* OnboardingWindowController.swift */; };
+		9586937FF36F06A6A36659EC /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E082FB8371EFA7F29BCEF6D9 /* ShareViewController.swift */; };
+		968D9B7FABD833CF3C2FED0C /* SharedChatArchiveFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4D60FC3F31D3E239041F3BC /* SharedChatArchiveFormatter.swift */; };
 		98A3C3B7DF1F85435A8F7213 /* HistoryStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D127EBB7491FC85A72E9A11E /* HistoryStorage.swift */; };
 		996D5965403F07087A46832B /* ImageFileStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4B867316C74D2E381ED92A /* ImageFileStoreTests.swift */; };
 		A78F61AE1859AFA442C02021 /* LinkPreviewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768BE969B6F79A6D405808E7 /* LinkPreviewService.swift */; };
@@ -63,6 +69,7 @@
 		EE85419A4D4DB6D381AF56C9 /* ImageFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107BAC8ACB4B8230113E99E3 /* ImageFileStore.swift */; };
 		F2CC46AAD0AE58965A292048 /* ShortcutPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9129CFB75B60DA920060F6F4 /* ShortcutPersistence.swift */; };
 		F4AD730FBAEC8E077209CA7B /* OverlayNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE719B65E0E3EE16E0994D8D /* OverlayNavigationTests.swift */; };
+		F7118BCBB53D33272984C27A /* WPasteShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CD89A94017233EDCA84CCEA8 /* WPasteShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FE49E874A770600BE10FBE4E /* SettingsPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF9294C4941A5F8AD778FC2 /* SettingsPersistence.swift */; };
 /* End PBXBuildFile section */
 
@@ -74,7 +81,28 @@
 			remoteGlobalIDString = B7B217468EE987B9FEAC6ED9;
 			remoteInfo = WPaste;
 		};
+		8B1AF8FE64F2E6FC5DCD38D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 775B18D6F4BEBE6589C5AE42 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BEDC066D80CCD2057E459312;
+			remoteInfo = WPasteShareExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F8E5148A9D208B8939E7C175 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F7118BCBB53D33272984C27A /* WPasteShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		077C8BFAD94AD991BBEAA2AA /* HistoryStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStorageTests.swift; sourceTree = "<group>"; };
@@ -97,6 +125,7 @@
 		6724F7B29D19B84F51ACBAA5 /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
 		6F81879232C1A938E9A847A1 /* CardContentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardContentViews.swift; sourceTree = "<group>"; };
 		706BC8585A141A691E8F8224 /* PrivacyFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyFilter.swift; sourceTree = "<group>"; };
+		715A7EDB7BE1CF94258E14A4 /* WPasteShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WPasteShareExtension.entitlements; sourceTree = "<group>"; };
 		716FEBB912D8F47942BC26E4 /* AppIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconTests.swift; sourceTree = "<group>"; };
 		768BE969B6F79A6D405808E7 /* LinkPreviewService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPreviewService.swift; sourceTree = "<group>"; };
 		77538F85044C5DA6DA36C042 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -107,6 +136,7 @@
 		9115F049D408F24EC4B2EC00 /* ClipboardParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardParser.swift; sourceTree = "<group>"; };
 		9129CFB75B60DA920060F6F4 /* ShortcutPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutPersistence.swift; sourceTree = "<group>"; };
 		9344781979BA362272D663AA /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
+		94C7B7A2CE31FCB974C5FB96 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		960D8E69132FF71B3D689D8A /* FeatureStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureStoreTests.swift; sourceTree = "<group>"; };
 		972881A939787545F8951D3D /* LoginItemClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemClient.swift; sourceTree = "<group>"; };
 		9AEB695539DF9D29AE01B23B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -114,17 +144,21 @@
 		9F60FFA5ED8E49167C337C67 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		A07CA8128F04740B495562E5 /* WPaste.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WPaste.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ADF9E6FD6BDBC0D85ABC2BB1 /* PasteboardClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteboardClient.swift; sourceTree = "<group>"; };
+		AF4E9D85FECA299F92ABCE42 /* ZipArchiveExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchiveExtractor.swift; sourceTree = "<group>"; };
 		B3AD33BB933A03CAA31B4B96 /* OverlayWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayWindowController.swift; sourceTree = "<group>"; };
 		BB49B9788D761D3D78E2FB9A /* Shortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcut.swift; sourceTree = "<group>"; };
 		BEC2FF35D06C72DDA250A23D /* ShortcutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutSettingsView.swift; sourceTree = "<group>"; };
 		C2B7A6D396604F92C8230B2E /* AccessibilityClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityClient.swift; sourceTree = "<group>"; };
 		C9F2803853D734C38448945D /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWindowController.swift; sourceTree = "<group>"; };
 		CA744F4F2442587A7A2CB405 /* SettingsPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPersistenceTests.swift; sourceTree = "<group>"; };
+		CD89A94017233EDCA84CCEA8 /* WPasteShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WPasteShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D127EBB7491FC85A72E9A11E /* HistoryStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStorage.swift; sourceTree = "<group>"; };
 		D32AD94DB9741C9FB9CBEFE3 /* PinboardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinboardStore.swift; sourceTree = "<group>"; };
 		D56A0A2E7FC873CA764DFD6A /* ClipboardItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardItem.swift; sourceTree = "<group>"; };
 		D7F265F57467EBC18143F52B /* PrivacyFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyFilterTests.swift; sourceTree = "<group>"; };
+		E082FB8371EFA7F29BCEF6D9 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		E3B5CCE570F775138B4BF339 /* HistoryRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryRepositoryTests.swift; sourceTree = "<group>"; };
+		E4D60FC3F31D3E239041F3BC /* SharedChatArchiveFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedChatArchiveFormatter.swift; sourceTree = "<group>"; };
 		E9960C15B36C1BCCA5E97F9C /* PasteCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCoordinatorTests.swift; sourceTree = "<group>"; };
 		EA76CEEF28D7401094488A7A /* OverlayNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayNavigation.swift; sourceTree = "<group>"; };
 		ED06163EFBA4E95E4DB2EBF6 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
@@ -135,6 +169,7 @@
 		EFF3DFC6B0399EC9738C435D /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		F2B361885135DF8243C37EFC /* PrivacySettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacySettingsView.swift; sourceTree = "<group>"; };
 		F97DB7A4603C3CA3FB3E5D96 /* ClipboardParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardParserTests.swift; sourceTree = "<group>"; };
+		F991252F1A2B5B8DB796812C /* SharedChatArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedChatArchiveTests.swift; sourceTree = "<group>"; };
 		FA19C02F0B7E485CE840751A /* CodeSigningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSigningTests.swift; sourceTree = "<group>"; };
 		FDF9294C4941A5F8AD778FC2 /* SettingsPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPersistence.swift; sourceTree = "<group>"; };
 		FE01972DE5CA8881EE220F03 /* ShortcutManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutManagerTests.swift; sourceTree = "<group>"; };
@@ -155,6 +190,15 @@
 				FE01972DE5CA8881EE220F03 /* ShortcutManagerTests.swift */,
 			);
 			path = Shortcuts;
+			sourceTree = "<group>";
+		};
+		2E7D9AC39F056D0A76CAF0FA /* Share */ = {
+			isa = PBXGroup;
+			children = (
+				E4D60FC3F31D3E239041F3BC /* SharedChatArchiveFormatter.swift */,
+				AF4E9D85FECA299F92ABCE42 /* ZipArchiveExtractor.swift */,
+			);
+			path = Share;
 			sourceTree = "<group>";
 		};
 		3C0C6CDAC2C775ADEFAA062D /* Integration */ = {
@@ -210,6 +254,7 @@
 				80CCAC9506F12A55FBDA7CF8 /* Persistence */,
 				BE6D9A689BB6F076CE0C22FD /* Preview */,
 				B0883EA4ABF5DBA60909B8A2 /* Resources */,
+				2E7D9AC39F056D0A76CAF0FA /* Share */,
 				8CFCAED8892C525A969A8170 /* Shortcuts */,
 				1D306258541BCB95A1E673D3 /* System */,
 			);
@@ -292,6 +337,16 @@
 			path = Paste;
 			sourceTree = "<group>";
 		};
+		940503AC85E51044094FBDF8 /* WPasteShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				94C7B7A2CE31FCB974C5FB96 /* Info.plist */,
+				E082FB8371EFA7F29BCEF6D9 /* ShareViewController.swift */,
+				715A7EDB7BE1CF94258E14A4 /* WPasteShareExtension.entitlements */,
+			);
+			path = WPasteShareExtension;
+			sourceTree = "<group>";
+		};
 		A0BAF63231397C0115FD4A9B /* History */ = {
 			isa = PBXGroup;
 			children = (
@@ -345,6 +400,7 @@
 			isa = PBXGroup;
 			children = (
 				A07CA8128F04740B495562E5 /* WPaste.app */,
+				CD89A94017233EDCA84CCEA8 /* WPasteShareExtension.appex */,
 				8E5BCED182B36F324D1BFEF9 /* WPasteTests.xctest */,
 			);
 			name = Products;
@@ -389,6 +445,14 @@
 			path = Persistence;
 			sourceTree = "<group>";
 		};
+		D92CE112923FCA3A9E2268BE /* Share */ = {
+			isa = PBXGroup;
+			children = (
+				F991252F1A2B5B8DB796812C /* SharedChatArchiveTests.swift */,
+			);
+			path = Share;
+			sourceTree = "<group>";
+		};
 		DC3EDF788DF0ADEFB0F1D04E /* WPasteTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -400,6 +464,7 @@
 				9002D96DA3EBEA59BA16D46B /* Paste */,
 				D5D8B969527F90325B496E2E /* Persistence */,
 				5D85D056673BEB87C5459B3D /* Settings */,
+				D92CE112923FCA3A9E2268BE /* Share */,
 				21FBDF87B374BEC60799335D /* Shortcuts */,
 			);
 			path = WPasteTests;
@@ -410,6 +475,7 @@
 			children = (
 				724D8F95F1A61A8FC047C995 /* Config */,
 				71BC07CEE0DB4A48D552F771 /* WPaste */,
+				940503AC85E51044094FBDF8 /* WPasteShareExtension */,
 				DC3EDF788DF0ADEFB0F1D04E /* WPasteTests */,
 				B545118BD60B8C668A85C8DA /* Products */,
 			);
@@ -459,10 +525,12 @@
 			buildPhases = (
 				258D9BF07074CA62C986D651 /* Sources */,
 				645D943EFE8CAF3629001B1A /* Resources */,
+				F8E5148A9D208B8939E7C175 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				99CB7338439BFD851A55E958 /* PBXTargetDependency */,
 			);
 			name = WPaste;
 			packageProductDependencies = (
@@ -470,6 +538,23 @@
 			productName = WPaste;
 			productReference = A07CA8128F04740B495562E5 /* WPaste.app */;
 			productType = "com.apple.product-type.application";
+		};
+		BEDC066D80CCD2057E459312 /* WPasteShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3BA5D6357C82765DD958A94B /* Build configuration list for PBXNativeTarget "WPasteShareExtension" */;
+			buildPhases = (
+				3E1FCDABA8B509A8CB782370 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WPasteShareExtension;
+			packageProductDependencies = (
+			);
+			productName = WPasteShareExtension;
+			productReference = CD89A94017233EDCA84CCEA8 /* WPasteShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -485,6 +570,10 @@
 						ProvisioningStyle = Manual;
 					};
 					B7B217468EE987B9FEAC6ED9 = {
+						DevelopmentTeam = 7PXD675DGC;
+						ProvisioningStyle = Manual;
+					};
+					BEDC066D80CCD2057E459312 = {
 						DevelopmentTeam = 7PXD675DGC;
 						ProvisioningStyle = Manual;
 					};
@@ -505,6 +594,7 @@
 			projectRoot = "";
 			targets = (
 				B7B217468EE987B9FEAC6ED9 /* WPaste */,
+				BEDC066D80CCD2057E459312 /* WPasteShareExtension */,
 				2138E2E4A7D3E28908DB431F /* WPasteTests */,
 			);
 		};
@@ -559,12 +649,24 @@
 				FE49E874A770600BE10FBE4E /* SettingsPersistence.swift in Sources */,
 				89569F35293BD1FECBECC1D6 /* SettingsView.swift in Sources */,
 				ADD63B132DDF3874DF8C4663 /* SettingsWindowController.swift in Sources */,
+				5AE2F89F7180BB53A8201301 /* SharedChatArchiveFormatter.swift in Sources */,
 				B613B93EB4DC77B6E27C8E69 /* Shortcut.swift in Sources */,
 				C19D73C35373C28CBE587F6C /* ShortcutManager.swift in Sources */,
 				F2CC46AAD0AE58965A292048 /* ShortcutPersistence.swift in Sources */,
 				302B3B0D3F54437B43F8DD89 /* ShortcutRecorderButton.swift in Sources */,
 				C1A912A617530048330A7F1C /* ShortcutSettingsView.swift in Sources */,
 				916A798C9CEB6F4BE95C862C /* WPasteApp.swift in Sources */,
+				3543C835C33509024EF87F1D /* ZipArchiveExtractor.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3E1FCDABA8B509A8CB782370 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9586937FF36F06A6A36659EC /* ShareViewController.swift in Sources */,
+				968D9B7FABD833CF3C2FED0C /* SharedChatArchiveFormatter.swift in Sources */,
+				541764E44880AD665BD1C98F /* ZipArchiveExtractor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -588,6 +690,7 @@
 				5B7942EF0AD50EA13E284041 /* PasteCoordinatorTests.swift in Sources */,
 				2383FE8196B096A73E56B1CE /* PrivacyFilterTests.swift in Sources */,
 				C22CEB6E394FC52E97D517F3 /* SettingsPersistenceTests.swift in Sources */,
+				12C45340A6FE9B0CB0066F60 /* SharedChatArchiveTests.swift in Sources */,
 				926B18B097ECD3DD91E75902 /* ShortcutManagerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -599,6 +702,11 @@
 			isa = PBXTargetDependency;
 			target = B7B217468EE987B9FEAC6ED9 /* WPaste */;
 			targetProxy = 86A3D213F187F5D1D32BB101 /* PBXContainerItemProxy */;
+		};
+		99CB7338439BFD851A55E958 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BEDC066D80CCD2057E459312 /* WPasteShareExtension */;
+			targetProxy = 8B1AF8FE64F2E6FC5DCD38D8 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -783,6 +891,23 @@
 			};
 			name = Debug;
 		};
+		DB41B8FBFF0E6D672E569D93 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WPasteShareExtension/WPasteShareExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = WPasteShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.chujianyun.wpaste.share;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		EBF2C0C7B9836C807EF577C2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -800,9 +925,35 @@
 			};
 			name = Debug;
 		};
+		EFCE5E21350B659C2C7EEFE3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WPasteShareExtension/WPasteShareExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = WPasteShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.chujianyun.wpaste.share;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3BA5D6357C82765DD958A94B /* Build configuration list for PBXNativeTarget "WPasteShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DB41B8FBFF0E6D672E569D93 /* Debug */,
+				EFCE5E21350B659C2C7EEFE3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		B8522D5B60AD29CA01BAA7F1 /* Build configuration list for PBXProject "WPaste" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
