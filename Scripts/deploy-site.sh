@@ -42,6 +42,7 @@ for f in index.html styles.css docs.css app.js releases.json icon.png app-previe
 done
 
 python3 -c "import json; json.load(open('$WEBSITE_DIR/releases.json'))"
+python3 "$ROOT_DIR/Scripts/sync-site-version.py" "$WEBSITE_DIR"
 echo "==> Validated website files & releases.json in $WEBSITE_DIR"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then

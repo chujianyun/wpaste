@@ -6,7 +6,7 @@
     <title>版本发布 · WPaste</title>
     <meta
       name="description"
-      content="WPaste 历史版本发布记录与更新日志，包含最新 v0.1.3 及 v0.1.2、v0.1.1、v0.1.0 的功能更新、问题修复与安装包下载。"
+      content="WPaste 历史版本发布记录与更新日志，包含各版本的功能更新、问题修复与安装包下载。"
     />
     <link rel="canonical" href="https://paste.wumingai.xyz/releases/" />
     <meta name="color-scheme" content="light dark" />
@@ -119,7 +119,7 @@
 
         <a class="btn small ghost" href="https://training.wumingai.xyz" target="_blank" rel="noopener noreferrer">悟鸣官网</a>
         <a class="btn small dl" href="/#downloads">
-          下载 <span class="nav-ver" id="nav-version">v0.1.3</span>
+          下载 <span class="nav-ver" id="nav-version" data-release="version">v0.1.5</span>
         </a>
 
         <button
@@ -148,7 +148,7 @@
           按时间倒序记录 WPaste 的公开版本迭代。所有版本均提供 Apple 芯片与 Intel 芯片独立安装包，并提供 SHA-256 校验值供核对。
         </p>
         <div class="releases-actions">
-          <a class="btn small" href="/#downloads">下载最新版 v0.1.3</a>
+          <a class="btn small" href="/#downloads">下载最新版</a>
           <a
             class="btn small ghost"
             href="https://github.com/chujianyun/wpaste/releases"
@@ -162,12 +162,96 @@
       </header>
 
       <div class="release-list">
+        <!-- v0.1.5 -->
+        <article class="release-entry is-latest" id="v0.1.5">
+          <div class="release-aside">
+            <div class="release-ver-row">
+              <a class="release-ver" href="#v0.1.5">v0.1.5</a>
+              <span class="release-badge">最新版</span>
+            </div>
+            <time class="release-date" datetime="2026-12-15">2026-12-15</time>
+            <a
+              class="release-gh-link"
+              href="https://github.com/chujianyun/wpaste/releases/tag/v0.1.5"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Release ↗
+            </a>
+          </div>
+
+          <div class="release-body">
+            <h2 class="release-title">问题反馈会记住联系方式</h2>
+            <p class="release-summary">
+              提交反馈时自动填入上次的联系方式，并提供更清楚的填写提示和提交成功提醒。
+            </p>
+
+            <div class="release-downloads" id="latest-release-downloads">
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-arm64.dmg"
+                download="WPaste-0.1.5-macOS-arm64.dmg"
+              >
+                macOS (Apple 芯片) <span>4.12 MB</span>
+              </a>
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-x86_64.dmg"
+                download="WPaste-0.1.5-macOS-x86_64.dmg"
+              >
+                macOS (Intel 芯片) <span>4.17 MB</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- v0.1.4 -->
+        <article class="release-entry" id="v0.1.4">
+          <div class="release-aside">
+            <div class="release-ver-row">
+              <a class="release-ver" href="#v0.1.4">v0.1.4</a>
+            </div>
+            <time class="release-date" datetime="2026-12-15">2026-12-15</time>
+            <a
+              class="release-gh-link"
+              href="https://github.com/chujianyun/wpaste/releases/tag/v0.1.4"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Release ↗
+            </a>
+          </div>
+
+          <div class="release-body">
+            <h2 class="release-title">新增「问题反馈」入口</h2>
+            <p class="release-summary">
+              在剪贴板面板右上角或菜单栏点「问题反馈」，会自动截取当前界面，可再附加最多 3 张截图，一键提交。
+            </p>
+
+            <div class="release-downloads">
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-arm64.dmg"
+                download="WPaste-0.1.4-macOS-arm64.dmg"
+              >
+                macOS (Apple 芯片) <span>4.11 MB</span>
+              </a>
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-x86_64.dmg"
+                download="WPaste-0.1.4-macOS-x86_64.dmg"
+              >
+                macOS (Intel 芯片) <span>4.17 MB</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- v0.1.3 -->
-        <article class="release-entry is-latest" id="v0.1.3">
+        <article class="release-entry" id="v0.1.3">
           <div class="release-aside">
             <div class="release-ver-row">
               <a class="release-ver" href="#v0.1.3">v0.1.3</a>
-              <span class="release-badge">最新版</span>
             </div>
             <time class="release-date" datetime="2026-12-15">2026-12-15</time>
             <a
@@ -195,7 +279,7 @@
               </ul>
             </div>
 
-            <div class="release-downloads" id="latest-release-downloads">
+            <div class="release-downloads">
               <a
                 class="release-dl-chip"
                 href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-arm64.dmg"
