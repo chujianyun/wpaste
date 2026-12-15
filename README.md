@@ -14,12 +14,12 @@
 
 ## 下载与安装
 
-当前版本为 **0.1.3**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
+当前版本为 **0.1.6**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
 
 | 你的 Mac | 安装包 |
 | --- | --- |
-| Apple 芯片（M 系列） | [WPaste-0.1.3-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-arm64.dmg) |
-| Intel 处理器 | [WPaste-0.1.3-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-x86_64.dmg) |
+| Apple 芯片（M 系列） | [WPaste-0.1.6-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-arm64.dmg) |
+| Intel 处理器 | [WPaste-0.1.6-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-x86_64.dmg) |
 
 **系统要求：macOS 15.0 或更高版本。** 在苹果菜单 →「关于本机」中查看芯片或处理器类型。
 
@@ -29,18 +29,17 @@
 
 当前版本使用 Apple Development 开发证书签名，**尚未使用 Developer ID 分发签名，也未完成 Apple 公证**。首次打开可能被 macOS 拦截；确认来自本仓库的 Release 后，可在「系统设置 → 隐私与安全性」中使用「仍要打开」。受组织管理的 Mac 可能无法放行。
 
-仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.3/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
+仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.6/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-## 0.1.3 更新
+## 0.1.6 更新
 
-- **新增微信聊天记录一键导入（macOS 系统分享扩展）**：在 Mac 微信多选消息后点击「合并转发 → 其他应用 → 选择电脑中的应用 → WPaste」，自动解压聊天文本与附件本地路径并写入剪贴板，切到各类 AI / Agent 应用直接按 ⌘V 即可粘贴。
-- 全程走 macOS 原生 Share Extension 通道，不注入微信、不读取微信数据库，本机离线解析。
+- **修复安装包中残留的调试权限**：0.1.4、0.1.5 的安装包误带了仅供开发调试使用的权限，0.1.6 已移除，功能没有变化。建议这两个版本的用户升级。
 
-完整说明见 [0.1.3 发布说明](docs/releases/v0.1.3.md)。
+完整说明见 [0.1.6 发布说明](docs/releases/v0.1.6.md)。
 
 ## 能做什么
 

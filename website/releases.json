@@ -1,5 +1,5 @@
 {
-  "version": "0.1.5",
+  "version": "0.1.6",
   "releasedAt": "2026-12-15",
   "minMacOS": "15.0",
   "artifacts": [
@@ -8,24 +8,24 @@
       "label": "macOS (Apple 芯片)",
       "subtitle": "适用于 M1 / M2 / M3 / M4 芯片 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.5-macOS-arm64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-arm64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.5/WPaste-0.1.5-macOS-arm64.dmg",
-      "sizeBytes": 4316370,
-      "sizeText": "4.12 MB",
-      "sha256": "a426d161e77dec33b03d869fb93eb1f692d72a97231d97297d56ce8dbbbcf8f9"
+      "filename": "WPaste-0.1.6-macOS-arm64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.6-macOS-arm64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-arm64.dmg",
+      "sizeBytes": 4089843,
+      "sizeText": "3.90 MB",
+      "sha256": "895d53b97ada1f7f3e4c6bd50fade856152b6ce6c40ebf31ef74e586108d0697"
     },
     {
       "id": "macos-intel",
       "label": "macOS (Intel 芯片)",
       "subtitle": "适用于 Intel 处理器 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.5-macOS-x86_64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-x86_64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.5/WPaste-0.1.5-macOS-x86_64.dmg",
-      "sizeBytes": 4373590,
-      "sizeText": "4.17 MB",
-      "sha256": "be9aa1453f7c72edc6a87f46b780251b1d51b1de474128cf3078197d9d11f919"
+      "filename": "WPaste-0.1.6-macOS-x86_64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.6-macOS-x86_64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-x86_64.dmg",
+      "sizeBytes": 4144120,
+      "sizeText": "3.95 MB",
+      "sha256": "5c585864b25cd2fbbea775b884ee386283e2cfa6f8b7b22a81e2b719d1622c75"
     }
   ]
 }

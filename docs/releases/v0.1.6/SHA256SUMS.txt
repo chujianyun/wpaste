@@ -1,0 +1,2 @@
+895d53b97ada1f7f3e4c6bd50fade856152b6ce6c40ebf31ef74e586108d0697  WPaste-0.1.6-macOS-arm64.dmg
+5c585864b25cd2fbbea775b884ee386283e2cfa6f8b7b22a81e2b719d1622c75  WPaste-0.1.6-macOS-x86_64.dmg
