@@ -1,0 +1,27 @@
+# WPaste
+
+> 原生 macOS 剪贴板管理工具。按下 ⌘⇧V 就能找回复制过的文字、链接、图片和文件，选中即可粘贴；也可以把微信里多选的聊天转发进来，直接粘贴给 AI。
+
+- 官网：https://paste.wumingai.xyz/
+- 适用系统：macOS 15.0 及以上，Apple 芯片和 Intel 芯片各有安装包。不支持 Windows 和 Linux
+- 价格：免费，源码公开
+- 隐私：剪贴板历史只存在本机，无账号、无云端同步。链接预览可能访问对应网站，可以在设置中关闭
+
+## 下载
+
+- [下载 macOS 客户端](https://paste.wumingai.xyz/#downloads)：按 Mac 芯片选择安装包
+- [版本发布](https://paste.wumingai.xyz/releases/)：更新记录与历史安装包
+- [最新版本信息（JSON）](https://paste.wumingai.xyz/releases.json)：版本号、安装包地址与校验值
+
+## 使用文档
+
+- [使用文档](https://paste.wumingai.xyz/docs/)：安装、首次打开与权限
+- [快捷键一览](https://paste.wumingai.xyz/docs/#shortcuts)
+- [微信消息导入](https://paste.wumingai.xyz/docs/#wechat-import)：把微信聊天粘贴给 AI
+- [收藏与筛选](https://paste.wumingai.xyz/docs/#pinboard)
+- [数据与隐私](https://paste.wumingai.xyz/docs/#privacy)
+
+## 源码与反馈
+
+- [GitHub 仓库](https://github.com/chujianyun/wpaste)
+- [联系我](https://paste.wumingai.xyz/#contact)
