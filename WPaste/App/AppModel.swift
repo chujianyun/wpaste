@@ -169,8 +169,9 @@ final class AppModel {
             meta: [
                 "recordingPaused": settings.recordingPaused ? "true" : "false",
             ],
-            onSubmitted: { [weak self] fbId in
-                self?.userNotice = fbId.map { "感谢反馈！已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+            onSubmitted: { [weak self] fbId, savedContact in
+                let base = fbId.map { "感谢反馈！已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+                self?.userNotice = savedContact ? "\(base)，联系方式已记住，下次无需重复填写" : base
             }
         )
     }

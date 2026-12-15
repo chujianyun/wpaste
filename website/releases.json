@@ -1,5 +1,5 @@
 {
-  "version": "0.1.4",
+  "version": "0.1.5",
   "releasedAt": "2026-12-15",
   "minMacOS": "15.0",
   "artifacts": [
@@ -8,24 +8,24 @@
       "label": "macOS (Apple 芯片)",
       "subtitle": "适用于 M1 / M2 / M3 / M4 芯片 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.4-macOS-arm64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-arm64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.4/WPaste-0.1.4-macOS-arm64.dmg",
-      "sizeBytes": 4308737,
-      "sizeText": "4.11 MB",
-      "sha256": "e3c36e9f9ddd0579ca6ba31f2eb2227bcf0f9f0387c30634f420ddb413171a28"
+      "filename": "WPaste-0.1.5-macOS-arm64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-arm64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.5/WPaste-0.1.5-macOS-arm64.dmg",
+      "sizeBytes": 4316370,
+      "sizeText": "4.12 MB",
+      "sha256": "a426d161e77dec33b03d869fb93eb1f692d72a97231d97297d56ce8dbbbcf8f9"
     },
     {
       "id": "macos-intel",
       "label": "macOS (Intel 芯片)",
       "subtitle": "适用于 Intel 处理器 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.4-macOS-x86_64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-x86_64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.4/WPaste-0.1.4-macOS-x86_64.dmg",
-      "sizeBytes": 4367951,
+      "filename": "WPaste-0.1.5-macOS-x86_64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.5-macOS-x86_64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.5/WPaste-0.1.5-macOS-x86_64.dmg",
+      "sizeBytes": 4373590,
       "sizeText": "4.17 MB",
-      "sha256": "65a8e0c81a0f4d6d6b61e5460e54069eb0f6bbb84021c2eeaf42f25c1ef87362"
+      "sha256": "be9aa1453f7c72edc6a87f46b780251b1d51b1de474128cf3078197d9d11f919"
     }
   ]
 }
