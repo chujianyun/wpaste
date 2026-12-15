@@ -114,7 +114,7 @@ hdiutil verify build/WPaste.dmg
 
 脚本先运行完整测试，再生成通用版 `build/WPaste.xcarchive` 和 `build/WPaste.dmg`。
 
-发布两个芯片版本时，在测试通过后分别使用 `ARCHS=arm64`、`ARCHS=x86_64` 和 `ONLY_ACTIVE_ARCH=NO` 归档到独立路径。每个 DMG 放入对应归档的 `WPaste.app`，并附上指向 `/Applications` 的 `Applications` 快捷链接，方便拖拽安装。逐一检查二进制架构、签名和 DMG 校验，再为两个 DMG 生成 `SHA256SUMS.txt`。更多验收项目见 [发布检查清单](docs/release-checklist.md)。
+发布两个芯片版本时，在测试通过后分别使用 `ARCHS=arm64`、`ARCHS=x86_64` 和 `ONLY_ACTIVE_ARCH=NO` 归档到独立路径。每个 DMG 放入对应归档的 `WPaste.app`，并附上指向 `/Applications` 的 `Applications` 快捷链接，方便拖拽安装。必须使用 `xcodebuild archive` 的产物，不要直接打包 `xcodebuild build` 的输出。逐一检查二进制架构，并运行 `Scripts/verify-release.sh <DMG 路径>...` 校验 DMG、签名以及是否残留调试权限，全部通过后再为两个 DMG 生成 `SHA256SUMS.txt`。更多验收项目见 [发布检查清单](docs/release-checklist.md)。
 
 ## 作者：悟鸣
 

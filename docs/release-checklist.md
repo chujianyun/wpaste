@@ -10,6 +10,7 @@
 - [x] Run the complete macOS unit and integration test suite.
 - [x] Archive a Release build with the macOS 15 deployment target.
 - [x] Create and checksum-verify `build/WPaste.dmg`; inspect the archived app bundle metadata and binary architectures.
+- [ ] Run `Scripts/verify-release.sh` on every DMG to be published (signature, DMG checksum, no `get-task-allow`).
 - [ ] Verify Developer ID signature when signing credentials are configured.
 - [ ] Submit and staple notarization when Apple credentials are configured.
 

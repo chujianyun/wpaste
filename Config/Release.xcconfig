@@ -2,4 +2,5 @@ SWIFT_COMPILATION_MODE = wholemodule
 SWIFT_OPTIMIZATION_LEVEL = -O
 DEAD_CODE_STRIPPING = YES
 VALIDATE_PRODUCT = YES
-
+// 普通 build 默认会注入调试权限 get-task-allow（只有 archive 会去掉），发布配置一律关闭
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO
