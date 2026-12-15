@@ -6,7 +6,7 @@
     <title>使用文档 · WPaste</title>
     <meta
       name="description"
-      content="3 分钟上手 WPaste：下载与安装、macOS 首次打开放行、辅助功能自动粘贴权限、全部快捷键、Pinboard 分类收藏与本机隐私说明。"
+      content="3 分钟上手 WPaste：下载与安装、macOS 首次打开放行、辅助功能自动粘贴权限、全部快捷键、微信聊天记录一键导入发给 AI、Pinboard 分类收藏与本机隐私说明。"
     />
     <link rel="canonical" href="https://paste.wumingai.xyz/docs/" />
     <meta name="color-scheme" content="light dark" />
@@ -119,7 +119,7 @@
 
         <a class="btn small ghost" href="https://training.wumingai.xyz" target="_blank" rel="noopener noreferrer">悟鸣官网</a>
         <a class="btn small dl" href="/#downloads">
-          下载 <span class="nav-ver" id="nav-version">v0.1.2</span>
+          下载 <span class="nav-ver" id="nav-version">v0.1.3</span>
         </a>
 
         <button
@@ -174,8 +174,9 @@
               <li><a href="#install" class="is-current">1 · 下载与安装</a></li>
               <li><a href="#first-launch">2 · 首次打开与权限</a></li>
               <li><a href="#shortcuts">3 · 常用操作与快捷键</a></li>
-              <li><a href="#pinboard">4 · Pinboard 收藏与筛选</a></li>
-              <li><a href="#privacy">5 · 数据存储与隐私</a></li>
+              <li><a href="#wechat-import">4 · 微信消息导入（发给 AI）</a></li>
+              <li><a href="#pinboard">5 · Pinboard 收藏与筛选</a></li>
+              <li><a href="#privacy">6 · 数据存储与隐私</a></li>
             </ul>
           </li>
         </ul>
@@ -200,8 +201,8 @@
           前往 <a href="/#downloads">官网下载区</a>，按你的 Mac 芯片选择对应的 DMG 安装包：
         </p>
         <ul>
-          <li><strong>Apple 芯片（M1 / M2 / M3 / M4 系列）</strong>：选择 <code>WPaste-0.1.2-macOS-arm64.dmg</code></li>
-          <li><strong>Intel 处理器</strong>：选择 <code>WPaste-0.1.2-macOS-x86_64.dmg</code></li>
+          <li><strong>Apple 芯片（M1 / M2 / M3 / M4 系列）</strong>：选择 <code>WPaste-0.1.3-macOS-arm64.dmg</code></li>
+          <li><strong>Intel 处理器</strong>：选择 <code>WPaste-0.1.3-macOS-x86_64.dmg</code></li>
         </ul>
         <p>
           打开下载好的 DMG，将 <code>WPaste.app</code> 拖入「应用程序」文件夹后启动。升级新版本前请先退出旧版 WPaste，本机剪贴板历史和所有设置都会完整保留。
@@ -264,7 +265,24 @@
           </tbody>
         </table>
 
-        <h2 id="pinboard">4 · Pinboard 收藏与筛选</h2>
+        <h2 id="wechat-import">4 · 微信消息导入（直连 AI / Agent）</h2>
+        <p>
+          从 <strong>v0.1.3</strong> 起，WPaste 内置了 macOS 原生系统分享扩展（Share Extension），可将 Mac 微信中多选的聊天记录一键导入剪贴板，方便直接粘贴给 Claude、ChatGPT、Cursor、Codex 等 AI 工具。
+        </p>
+        <ol>
+          <li>在 Mac 微信中多选需要提取的聊天消息，点击底部 <strong>「合并转发」</strong>。</li>
+          <li>在转发窗口点击 <strong>「其他应用 → 选择电脑中的应用 → WPaste」</strong>。</li>
+          <li>WPaste 会在后台自动解压微信打包的聊天归档、清理格式并写入系统剪贴板（同时自动保存到 WPaste 历史记录），弹出完成提示后自动关闭。</li>
+          <li>切到你的 AI / Agent 应用，直接按 <code>⌘V</code> 粘贴即可。</li>
+        </ol>
+        <ul>
+          <li><strong>纯文字聊天</strong>：直接输出干净的对话文本，不附加多余符号。</li>
+          <li><strong>含图片 / PDF / 视频等附件</strong>：附件会自动保存到本机固定目录，并在文本末尾以 <code>- [图片] /绝对路径/...</code> 格式列出，方便桌面或编程 Agent 直接读取。</li>
+          <li><strong>未看到 WPaste 选项怎么办</strong>：打开「系统设置 → 通用 → 登录项与扩展 → 共享」，确保已勾选启用 <strong>WPaste</strong>，随后重新点击微信转发菜单即可。</li>
+          <li><strong>合规与隐私</strong>：全程通过苹果系统原生分享通道接收你主动转发的内容，不注入微信进程、不读取微信本地加密数据库，所有解析均在本机离线完成。</li>
+        </ul>
+
+        <h2 id="pinboard">5 · Pinboard 收藏与筛选</h2>
         <ul>
           <li><strong>按类型与来源检索</strong>：顶部搜索框支持搜索文字内容、链接、文件名以及来源应用名称，并支持按内容类型快速筛选。</li>
           <li><strong>图片与视频预览</strong>：从访达复制的图片文件会显示缩略图并出现在图片筛选中；视频文件卡片会自动显示首帧预览。</li>
@@ -272,7 +290,7 @@
           <li><strong>纯文本粘贴</strong>：右键选择「纯文本粘贴」即可去除网页或富文本格式，也可在设置中将其设为默认粘贴行为。</li>
         </ul>
 
-        <h2 id="privacy">5 · 数据存储与隐私</h2>
+        <h2 id="privacy">6 · 数据存储与隐私</h2>
         <p>
           WPaste 坚持纯本机运行，没有账号系统，也不做任何云端同步：
         </p>

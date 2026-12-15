@@ -1,6 +1,6 @@
 {
-  "version": "0.1.2",
-  "releasedAt": "2026-10-06",
+  "version": "0.1.3",
+  "releasedAt": "2026-12-15",
   "minMacOS": "15.0",
   "artifacts": [
     {
@@ -8,24 +8,24 @@
       "label": "macOS (Apple 芯片)",
       "subtitle": "适用于 M1 / M2 / M3 / M4 芯片 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.2-macOS-arm64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.2-macOS-arm64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-arm64.dmg",
-      "sizeBytes": 3950805,
-      "sizeText": "3.77 MB",
-      "sha256": "082198a0ca1212e88a00ca282684116870dec4296067c5c048805c8ea7fa9e3e"
+      "filename": "WPaste-0.1.3-macOS-arm64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-arm64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-arm64.dmg",
+      "sizeBytes": 4018538,
+      "sizeText": "3.83 MB",
+      "sha256": "0efd1ce65448732aec699403124d3bce57b3d12508c4d782d68df392bc5dc22c"
     },
     {
       "id": "macos-intel",
       "label": "macOS (Intel 芯片)",
       "subtitle": "适用于 Intel 处理器 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.2-macOS-x86_64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.2-macOS-x86_64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-x86_64.dmg",
-      "sizeBytes": 3998307,
-      "sizeText": "3.81 MB",
-      "sha256": "34893ecc622cb9a368bece636025deba080e7243d315a3b5811e31389226a80f"
+      "filename": "WPaste-0.1.3-macOS-x86_64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-x86_64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-x86_64.dmg",
+      "sizeBytes": 4067171,
+      "sizeText": "3.88 MB",
+      "sha256": "7b767663c6d821ff75b0c36bba62e4529fb53e4117ddc19c36f03f717c3fbea0"
     }
   ]
 }

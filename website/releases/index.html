@@ -6,7 +6,7 @@
     <title>版本发布 · WPaste</title>
     <meta
       name="description"
-      content="WPaste 历史版本发布记录与更新日志，包含最新 v0.1.2 及 v0.1.1、v0.1.0 的功能更新、问题修复与安装包下载。"
+      content="WPaste 历史版本发布记录与更新日志，包含最新 v0.1.3 及 v0.1.2、v0.1.1、v0.1.0 的功能更新、问题修复与安装包下载。"
     />
     <link rel="canonical" href="https://paste.wumingai.xyz/releases/" />
     <meta name="color-scheme" content="light dark" />
@@ -119,7 +119,7 @@
 
         <a class="btn small ghost" href="https://training.wumingai.xyz" target="_blank" rel="noopener noreferrer">悟鸣官网</a>
         <a class="btn small dl" href="/#downloads">
-          下载 <span class="nav-ver" id="nav-version">v0.1.2</span>
+          下载 <span class="nav-ver" id="nav-version">v0.1.3</span>
         </a>
 
         <button
@@ -148,7 +148,7 @@
           按时间倒序记录 WPaste 的公开版本迭代。所有版本均提供 Apple 芯片与 Intel 芯片独立安装包，并提供 SHA-256 校验值供核对。
         </p>
         <div class="releases-actions">
-          <a class="btn small" href="/#downloads">下载最新版 v0.1.2</a>
+          <a class="btn small" href="/#downloads">下载最新版 v0.1.3</a>
           <a
             class="btn small ghost"
             href="https://github.com/chujianyun/wpaste/releases"
@@ -162,12 +162,63 @@
       </header>
 
       <div class="release-list">
+        <!-- v0.1.3 -->
+        <article class="release-entry is-latest" id="v0.1.3">
+          <div class="release-aside">
+            <div class="release-ver-row">
+              <a class="release-ver" href="#v0.1.3">v0.1.3</a>
+              <span class="release-badge">最新版</span>
+            </div>
+            <time class="release-date" datetime="2026-12-15">2026-12-15</time>
+            <a
+              class="release-gh-link"
+              href="https://github.com/chujianyun/wpaste/releases/tag/v0.1.3"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Release ↗
+            </a>
+          </div>
+
+          <div class="release-body">
+            <h2 class="release-title">新增微信聊天记录一键导入（macOS 系统分享扩展）</h2>
+            <p class="release-summary">
+              支持在 Mac 微信中多选消息并合并转发到 WPaste，自动解压聊天文本与附件本地路径并写入剪贴板，切到各类 AI / Agent 应用直接按 ⌘V 即可粘贴。
+            </p>
+
+            <div class="change-group">
+              <span class="change-label">新增亮点</span>
+              <ul class="change-list">
+                <li><strong>微信消息一键导入</strong>：内置 macOS 原生 Share Extension（<code>com.apple.share-services</code>），在微信「合并转发 → 其他应用 → 选择电脑中的应用」中可直接选择 WPaste。</li>
+                <li><strong>自动解压与附件保留</strong>：纯 Swift 离线解析微信归档 ZIP，自动清理文本格式；若包含图片、PDF、视频等附件，自动持久化到本机并在剪贴板文本末尾附上完整本地路径，方便 Agent 直接读取。</li>
+                <li><strong>合规零风控</strong>：全程通过 macOS 系统原生分享通道接收用户主动转发的内容，不注入微信进程、不读取微信数据库。</li>
+              </ul>
+            </div>
+
+            <div class="release-downloads" id="latest-release-downloads">
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-arm64.dmg"
+                download="WPaste-0.1.3-macOS-arm64.dmg"
+              >
+                macOS (Apple 芯片) <span>3.83 MB</span>
+              </a>
+              <a
+                class="release-dl-chip"
+                href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-x86_64.dmg"
+                download="WPaste-0.1.3-macOS-x86_64.dmg"
+              >
+                macOS (Intel 芯片) <span>3.88 MB</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- v0.1.2 -->
-        <article class="release-entry is-latest" id="v0.1.2">
+        <article class="release-entry" id="v0.1.2">
           <div class="release-aside">
             <div class="release-ver-row">
               <a class="release-ver" href="#v0.1.2">v0.1.2</a>
-              <span class="release-badge">最新版</span>
             </div>
             <time class="release-date" datetime="2026-10-06">2026-10-06</time>
             <a
@@ -196,7 +247,7 @@
               </ul>
             </div>
 
-            <div class="release-downloads" id="latest-release-downloads">
+            <div class="release-downloads">
               <a
                 class="release-dl-chip"
                 href="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.2-macOS-arm64.dmg"

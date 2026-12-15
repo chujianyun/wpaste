@@ -14,12 +14,12 @@
 
 ## 下载与安装
 
-当前版本为 **0.1.2**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
+当前版本为 **0.1.3**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
 
 | 你的 Mac | 安装包 |
 | --- | --- |
-| Apple 芯片（M 系列） | [WPaste-0.1.2-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-arm64.dmg) |
-| Intel 处理器 | [WPaste-0.1.2-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.2/WPaste-0.1.2-macOS-x86_64.dmg) |
+| Apple 芯片（M 系列） | [WPaste-0.1.3-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-arm64.dmg) |
+| Intel 处理器 | [WPaste-0.1.3-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-x86_64.dmg) |
 
 **系统要求：macOS 15.0 或更高版本。** 在苹果菜单 →「关于本机」中查看芯片或处理器类型。
 
@@ -29,23 +29,22 @@
 
 当前版本使用 Apple Development 开发证书签名，**尚未使用 Developer ID 分发签名，也未完成 Apple 公证**。首次打开可能被 macOS 拦截；确认来自本仓库的 Release 后，可在「系统设置 → 隐私与安全性」中使用「仍要打开」。受组织管理的 Mac 可能无法放行。
 
-仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.2/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
+仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.3/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-## 0.1.2 更新
+## 0.1.3 更新
 
-- 新增历史内容类型筛选，改进搜索输入与一键清空。
-- 访达复制的图片文件支持缩略图，并可通过图片分类和文件名搜索找到。
-- 视频文件卡片显示首帧预览。
-- 没有收藏分类时隐藏空菜单，收藏成功后显示提示。
+- **新增微信聊天记录一键导入（macOS 系统分享扩展）**：在 Mac 微信多选消息后点击「合并转发 → 其他应用 → 选择电脑中的应用 → WPaste」，自动解压聊天文本与附件本地路径并写入剪贴板，切到各类 AI / Agent 应用直接按 ⌘V 即可粘贴。
+- 全程走 macOS 原生 Share Extension 通道，不注入微信、不读取微信数据库，本机离线解析。
 
-完整说明见 [0.1.2 发布说明](docs/releases/v0.1.2.md)。
+完整说明见 [0.1.3 发布说明](docs/releases/v0.1.3.md)。
 
 ## 能做什么
 
+- **微信消息一键导入**：内置 macOS 原生系统分享扩展，支持从微信「合并转发 → 其他应用」直接将聊天文本与附件本地路径提取到剪贴板，切到 AI / Agent 应用按 ⌘V 即用。
 - **找回复制记录**：支持文字、URL、图片、单个及多个文件；重复内容合并，最近使用的内容排在前面。
 - **快速搜索**：按文字、链接、文件名或来源应用查找，搜索框支持一键清空。
 - **收藏常用内容**：使用 Pinboard 分类收藏，同一条内容可以加入多个分类；支持重命名、排序和删除分类。
@@ -65,6 +64,15 @@ shasum -a 256 -c SHA256SUMS.txt
 | 关闭面板 | Esc |
 | 打开设置 | 菜单栏「设置…」，或历史面板右上角「…」 |
 | 收藏、纯文本粘贴、删除 | 右键点击卡片 |
+
+| 微信聊天记录导入 | 微信多选 → 合并转发 → 其他应用 → 选择电脑中的应用 → WPaste |
+
+### 微信聊天记录导入（发给 AI / Agent）
+
+1. 在 Mac 微信中多选消息，点击 **「合并转发 → 其他应用 → 选择电脑中的应用 → WPaste」**。
+2. WPaste 会在后台自动解压微信归档、清理文本格式并写入系统剪贴板（含图片/文档附件时自动保存到本机并附带本地绝对路径），同时记录到 WPaste 历史。
+3. 切到 Claude、ChatGPT、Cursor、Codex 等 AI 应用，直接按 `⌘V` 即可粘贴。
+4. 若首次使用未在分享列表中看到 WPaste，请在「系统设置 → 通用 → 登录项与扩展 → 共享」中勾选启用 **WPaste**。
 
 文件记录保留的是文件位置；原文件被移动或删除后，不能继续从该记录粘贴文件。
 

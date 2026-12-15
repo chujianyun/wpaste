@@ -6,7 +6,7 @@
     <title>WPaste — 原生 macOS 剪贴板管理工具</title>
     <meta
       name="description"
-      content="原生 macOS 剪贴板管理工具，按下 ⌘⇧V 随时找回复制过的文字、链接、图片与文件。基于 Swift 6 与 SwiftData 构建，完全本机存储、无账号无云端，支持 Apple Silicon 与 Intel Mac。"
+      content="原生 macOS 剪贴板管理工具，按下 ⌘⇧V 随时找回复制过的文字、链接、图片与文件，更支持微信多选聊天一键转发导入并直接粘贴给 AI。基于 Swift 6 与 SwiftData 构建，完全本机存储、无账号无云端，支持 Apple Silicon 与 Intel Mac。"
     />
     <link rel="canonical" href="https://paste.wumingai.xyz/" />
     <meta property="og:type" content="website" />
@@ -25,7 +25,7 @@
             "name": "WPaste",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "macOS 15.0+",
-            "softwareVersion": "0.1.2",
+            "softwareVersion": "0.1.3",
             "offers": {
               "@type": "Offer",
               "price": "0",
@@ -111,6 +111,7 @@
 
         <div class="links" id="nav-links" aria-label="主导航">
           <a href="#preview">界面预览</a>
+          <a href="#wechat-import">微信导入</a>
           <a href="#workflow">核心功能</a>
           <a href="/docs/">使用文档</a>
           <a href="/releases/">版本发布</a>
@@ -165,7 +166,7 @@
 
         <a class="btn small ghost" href="https://training.wumingai.xyz" target="_blank" rel="noopener noreferrer">悟鸣官网</a>
         <a class="btn small dl" href="#downloads">
-          下载 <span class="nav-ver" id="nav-version">v0.1.2</span>
+          下载 <span class="nav-ver" id="nav-version">v0.1.3</span>
         </a>
 
         <button
@@ -193,7 +194,7 @@
             复制过的一切，<br /><span>随时找回，一贴即达。</span>
           </h1>
           <p class="lede">
-            原生 macOS 剪贴板管理工具，常驻菜单栏。按下 <kbd class="shortcut-kbd">⌘⇧V</kbd> 唤出历史面板，文字、链接、图片和文件一目了然；数据全部保存在本机，<span class="sheen">即找即贴</span>。
+            原生 macOS 剪贴板管理工具，常驻菜单栏。按下 <kbd class="shortcut-kbd">⌘⇧V</kbd> 唤出历史面板，文字、链接、图片和文件一目了然；支持<strong>微信多选消息一键转发导入</strong>，直接粘贴给各类 AI 软件，数据全留本机、<span class="sheen">即找即贴</span>。
           </p>
           <div class="cta">
             <a class="btn" id="primary-download-btn" href="#downloads">
@@ -351,6 +352,7 @@
           <span class="chip"><b>图片</b> <i>截图 / 访达图</i></span>
           <span class="chip"><b>文件</b> <i>单个 / 多选</i></span>
           <span class="chip"><b>视频文件</b> <i>首帧缩略图</i></span>
+          <span class="chip"><b>微信导入</b> <i>转发即粘给 AI</i></span>
           <span class="chip"><b>Pinboard</b> <i>分类收藏</i></span>
           <span class="chip"><b>纯原生</b> <i>Swift 6 + SwiftData</i></span>
         </div>
@@ -393,6 +395,32 @@
           <div>
             <h3>Pinboard 分类收藏</h3>
             <p>常用话术、账号模板、代码片段和素材可以按分类收藏，同一条内容支持加入多个分类，随用随取不沉底。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="wechat-import">
+        <p class="eyebrow">新亮点 · 微信消息一键导入</p>
+        <h2>微信多选转发到 WPaste，直接粘贴给 AI。</h2>
+        <p class="sub">
+          内置 macOS 原生系统分享扩展，接管微信「合并转发 → 其他应用」。自动解压聊天文本与附件，切到任意 AI / Agent 应用按 <kbd class="shortcut-kbd">⌘V</kbd> 就能直接喂上下文，不碰微信数据库、合规零风控。
+        </p>
+
+        <div class="grid">
+          <div>
+            <span class="step-num">01</span>
+            <h3>微信多选并合并转发</h3>
+            <p>在 Mac 微信中多选任意聊天记录，点击「合并转发 → 其他应用 → 选择电脑中的应用 → <strong>WPaste</strong>」。</p>
+          </div>
+          <div>
+            <span class="step-num">02</span>
+            <h3>自动解压文本与附件路径</h3>
+            <p>后台自动解压微信导出的归档，整理干净的聊天文本；若含图片、PDF 或视频附件，会持久化保存到本机并附上完整本地路径。</p>
+          </div>
+          <div>
+            <span class="step-num">03</span>
+            <h3>切到 AI 软件直接 ⌘V 粘贴</h3>
+            <p>提取结果自动写入系统剪贴板并同步进入 WPaste 历史，切到 Claude、ChatGPT、Cursor、Codex 等工具直接粘贴即可使用。</p>
           </div>
         </div>
       </section>
@@ -446,8 +474,8 @@
           />
           <h2>选择你的 Mac 芯片，装好即用。</h2>
           <p class="sub">
-            当前最新版本 <strong id="release-version">v0.1.2</strong>，发布日期
-            <span id="release-date">2026-10-06</span>，需要 <strong>macOS 15.0 或更高版本</strong>。安装包托管在阿里云高速线路，也可前往
+            当前最新版本 <strong id="release-version">v0.1.3</strong>，发布日期
+            <span id="release-date">2026-12-15</span>，需要 <strong>macOS 15.0 或更高版本</strong>。安装包托管在阿里云高速线路，也可前往
             <a class="inline-link" href="https://github.com/chujianyun/wpaste/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>。
           </p>
         </div>
@@ -520,6 +548,12 @@
             <summary>复制过的文件如果被移动或删除，还能粘贴吗？</summary>
             <p>
               文件记录保存的是文件在磁盘上的位置（而不是把大文件整份复制进数据库），这样可以避免占用大量硬盘空间。因此原文件被移动或删除后，卡片会提示文件已不存在，无法继续粘贴。
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>微信聊天记录导入安全吗？会读取微信数据库吗？</summary>
+            <p>
+              完全安全且不碰微信数据库。WPaste 通过 macOS 原生系统分享扩展（Share Extension）接收你在微信中主动勾选并「合并转发」到本机应用的内容，不注入微信进程、不解密本地聊天数据库，所有解压与整理均在你的本机离线完成。
             </p>
           </details>
           <details class="faq-item">
