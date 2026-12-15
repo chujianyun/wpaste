@@ -19,6 +19,7 @@ final class AppModel {
     private let linkPreviewService = LinkPreviewService()
     private let onboardingWindow = OnboardingWindowController()
     private let settingsWindow = SettingsWindowController()
+    private let feedbackWindow = FeedbackWindowController()
     private var pasteTarget: ApplicationTargeting?
     private var maintenanceTask: Task<Void, Never>?
     // Keep permission prompt state for the app session, across history selections.
@@ -148,7 +149,8 @@ final class AppModel {
                 linkPreviewsEnabled: linkPreviewsEnabled,
                 onPaste: { item, plainText in self?.paste(item, plainText: plainText) },
                 onClose: { self?.overlay.hide() },
-                onOpenSettings: { self?.showSettings() }
+                onOpenSettings: { self?.showSettings() },
+                onOpenFeedback: { self?.showFeedback() }
             )
         }
     }
@@ -156,6 +158,21 @@ final class AppModel {
     func showSettings() {
         overlay.hide()
         settingsWindow.show(model: self)
+    }
+
+    func showFeedback() {
+        let screenshot = FeedbackWindowCapture.captureKeyWindow()
+        overlay.hide()
+        feedbackWindow.show(
+            siteId: "wpaste",
+            initialScreenshot: screenshot,
+            meta: [
+                "recordingPaused": settings.recordingPaused ? "true" : "false",
+            ],
+            onSubmitted: { [weak self] fbId in
+                self?.userNotice = fbId.map { "感谢反馈！已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
+            }
+        )
     }
 
     private func paste(_ item: ClipboardItem, plainText: Bool) {

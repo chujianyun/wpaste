@@ -20,6 +20,7 @@ struct WPasteApp: App {
                     .font(.caption)
             }
             Divider()
+            Button("问题反馈…") { model.showFeedback() }
             Button("设置…") { model.showSettings() }
                 .keyboardShortcut(",", modifiers: .command)
             Button("退出 WPaste") {

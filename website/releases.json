@@ -1,5 +1,5 @@
 {
-  "version": "0.1.3",
+  "version": "0.1.4",
   "releasedAt": "2026-12-15",
   "minMacOS": "15.0",
   "artifacts": [
@@ -8,24 +8,24 @@
       "label": "macOS (Apple 芯片)",
       "subtitle": "适用于 M1 / M2 / M3 / M4 芯片 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.3-macOS-arm64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-arm64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-arm64.dmg",
-      "sizeBytes": 4018538,
-      "sizeText": "3.83 MB",
-      "sha256": "0efd1ce65448732aec699403124d3bce57b3d12508c4d782d68df392bc5dc22c"
+      "filename": "WPaste-0.1.4-macOS-arm64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-arm64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.4/WPaste-0.1.4-macOS-arm64.dmg",
+      "sizeBytes": 4308737,
+      "sizeText": "4.11 MB",
+      "sha256": "e3c36e9f9ddd0579ca6ba31f2eb2227bcf0f9f0387c30634f420ddb413171a28"
     },
     {
       "id": "macos-intel",
       "label": "macOS (Intel 芯片)",
       "subtitle": "适用于 Intel 处理器 Mac · macOS 15.0+",
       "format": "DMG",
-      "filename": "WPaste-0.1.3-macOS-x86_64.dmg",
-      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.3-macOS-x86_64.dmg",
-      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.3/WPaste-0.1.3-macOS-x86_64.dmg",
-      "sizeBytes": 4067171,
-      "sizeText": "3.88 MB",
-      "sha256": "7b767663c6d821ff75b0c36bba62e4529fb53e4117ddc19c36f03f717c3fbea0"
+      "filename": "WPaste-0.1.4-macOS-x86_64.dmg",
+      "url": "https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/WPaste-0.1.4-macOS-x86_64.dmg",
+      "githubUrl": "https://github.com/chujianyun/wpaste/releases/download/v0.1.4/WPaste-0.1.4-macOS-x86_64.dmg",
+      "sizeBytes": 4367951,
+      "sizeText": "4.17 MB",
+      "sha256": "65a8e0c81a0f4d6d6b61e5460e54069eb0f6bbb84021c2eeaf42f25c1ef87362"
     }
   ]
 }

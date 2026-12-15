@@ -7,6 +7,7 @@ struct HistoryOverlayView: View {
     let onPaste: (ClipboardItem, Bool) -> Void
     let onClose: () -> Void
     let onOpenSettings: () -> Void
+    var onOpenFeedback: () -> Void = {}
 
     @State private var navigation = OverlayNavigation(itemCount: 0)
     @State private var selectedPinboardID: UUID?
@@ -108,6 +109,17 @@ struct HistoryOverlayView: View {
             Button { showingNewPinboard = true } label: { Image(systemName: "plus") }
                 .buttonStyle(.plain)
             Spacer()
+            Button {
+                onOpenFeedback()
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("问题反馈")
             OverlaySettingsButton(action: onOpenSettings)
                 .frame(width: 28, height: 28)
         }
