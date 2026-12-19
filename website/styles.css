@@ -988,6 +988,74 @@ h2 span {
   border-color: var(--ink3);
 }
 
+/* More tools */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tool-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 28px 26px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.tool-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+}
+
+.tool-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.tool-icon {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.tool-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.tool-card h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+}
+
+.tool-card p {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: var(--ink2);
+}
+
+.tool-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: auto;
+}
+
+.tool-os {
+  font-size: 13px;
+  color: var(--ink3);
+}
+
 /* Contact & GitHub */
 .contact-section {
   padding-bottom: 96px;
@@ -1350,9 +1418,20 @@ footer a:hover {
   .grid,
   .notes-grid,
   .download-grid,
+  .tool-grid,
   .contact-grid,
   .contact-modal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tool-card {
+    gap: 16px;
+    padding: 22px 18px;
+  }
+
+  .tool-icon {
+    width: 56px;
+    height: 56px;
   }
 
   .app-window-hint {
