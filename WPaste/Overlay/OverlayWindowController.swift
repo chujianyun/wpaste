@@ -21,9 +21,11 @@ final class OverlayWindowController: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { panel?.isVisible == true }
     var hasVisibleToast: Bool { toastPanel?.isVisible == true }
+    #if DEBUG
     var panelForTesting: NSWindow? { panel }
     var toastWindowForTesting: NSWindow? { toastPanel }
     var isModalPresentationActive: Bool { isPresentingModal }
+    #endif
 
     func show<Content: View>(hideFromScreenCapture: Bool = false, @ViewBuilder content: () -> Content) {
         let screen = screenAtMouse() ?? NSScreen.main
@@ -117,32 +119,39 @@ final class OverlayWindowController: NSObject, NSWindowDelegate {
     static func toastLayout(for message: String, maxWidth: CGFloat) -> ToastLayout {
         let horizontalPadding: CGFloat = 22
         let verticalPadding: CGFloat = 12
-        let font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        let attributes: [NSAttributedString.Key: Any] = [.font: font]
-        let maxTextWidth = max(80, maxWidth - horizontalPadding * 2)
-        let singleLine = (message as NSString).boundingRect(
-            with: NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: attributes
-        )
-        let singleWidth = ceil(singleLine.width)
-        let wraps = singleWidth > maxTextWidth
-        let textWidth = wraps ? maxTextWidth : max(1, singleWidth + 2)
-        let bounded = (message as NSString).boundingRect(
-            with: NSSize(width: textWidth, height: CGFloat.greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: attributes
-        )
-        // When text wraps, keep the full allowed width instead of shrinking to
-        // the measured longest line; otherwise the final label width can be
-        // narrower than the width used to measure height and the last line is
-        // clipped.
-        let width = wraps ? maxWidth : min(maxWidth, max(120, ceil(bounded.width) + horizontalPadding * 2))
-        let height = max(40, ceil(bounded.height) + verticalPadding * 2 + 2)
+        let maxLabelWidth = max(1, maxWidth - horizontalPadding * 2)
+        let probe = makeToastLabel(message: message)
+        // Measure with the real NSTextField cell so internal padding and line
+        // fragment padding are included. Raw NSString boundingRect excludes
+        // them, which caused short messages to wrap into a clipped second line.
+        let ideal = probe.sizeThatFits(NSSize(width: 10_000, height: 10_000))
+        let idealWidth = ceil(ideal.width)
+        let wraps = idealWidth > maxLabelWidth
+        // Add a point of slack around the measured ideal width because cell
+        // padding can round differently once the final label width is applied.
+        let contentWidth = wraps ? maxLabelWidth : max(1, idealWidth + 1)
+        let width = wraps ? maxWidth : min(maxWidth, max(120, contentWidth + horizontalPadding * 2))
+        let finalLabelWidth = max(1, width - horizontalPadding * 2)
+        probe.preferredMaxLayoutWidth = finalLabelWidth
+        let finalHeight = ceil(probe.sizeThatFits(NSSize(width: finalLabelWidth, height: 10_000)).height)
+        let height = max(40, finalHeight + verticalPadding * 2 + 2)
         return ToastLayout(
             size: NSSize(width: width, height: height),
-            textSize: NSSize(width: textWidth, height: ceil(bounded.height))
+            textSize: NSSize(width: finalLabelWidth, height: finalHeight)
         )
+    }
+
+    private static func makeToastLabel(message: String) -> NSTextField {
+        let label = NSTextField(wrappingLabelWithString: message)
+        label.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        label.alignment = .center
+        label.textColor = .labelColor
+        label.maximumNumberOfLines = 0
+        label.lineBreakMode = .byWordWrapping
+        label.isSelectable = false
+        label.drawsBackground = false
+        label.isBezeled = false
+        return label
     }
 
     private static func makeToastContentView(message: String, size: NSSize) -> NSView {
@@ -159,19 +168,16 @@ final class OverlayWindowController: NSObject, NSWindowDelegate {
         container.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.12).cgColor
         container.setAccessibilityIdentifier("app-toast")
 
-        let label = NSTextField(wrappingLabelWithString: message)
-        label.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        label.alignment = .center
-        label.textColor = .labelColor
-        label.maximumNumberOfLines = 0
-        label.lineBreakMode = .byWordWrapping
-        label.isSelectable = false
-        label.drawsBackground = false
-        label.isBezeled = false
+        let label = makeToastLabel(message: message)
+        let labelWidth = max(1, size.width - horizontalPadding * 2)
+        // Keep the field's preferred wrap width aligned with the window's
+        // maximum content width so Auto Layout/intrinsic measurements agree
+        // with the manually laid out frame.
+        label.preferredMaxLayoutWidth = labelWidth
         label.frame = NSRect(
             x: horizontalPadding,
             y: verticalPadding,
-            width: max(1, size.width - horizontalPadding * 2),
+            width: labelWidth,
             height: max(1, size.height - verticalPadding * 2)
         )
         label.autoresizingMask = [.width, .height]

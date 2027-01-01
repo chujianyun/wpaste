@@ -359,6 +359,65 @@ struct SharedChatArchiveTests {
         #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
     }
 
+    @Test func failedCommitRestoresExistingDestinationFilesAndRemovesNewFiles() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-commit-rollback-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        let output = tempRoot.appendingPathComponent("out", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let existingA = output.appendingPathComponent("a.txt")
+        let keep = output.appendingPathComponent("keep.txt")
+        try Data("OLD-A".utf8).write(to: existingA)
+        try Data("KEEP".utf8).write(to: keep)
+        let readOnlySub = output.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: readOnlySub, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: readOnlySub.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: readOnlySub.path) }
+        let zipURL = tempRoot.appendingPathComponent("commit-fail.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "a.txt", storedData: Data("NEW-A".utf8), uncompressedData: Data("NEW-A".utf8), method: 0),
+            RawZipEntry(name: "new.txt", storedData: Data("NEW-NEW".utf8), uncompressedData: Data("NEW-NEW".utf8), method: 0),
+            RawZipEntry(name: "sub/b.txt", storedData: Data("NEW-B".utf8), uncompressedData: Data("NEW-B".utf8), method: 0)
+        ], to: zipURL)
+
+        #expect(throws: (any Error).self) {
+            _ = try ZipArchiveExtractor.extract(archiveURL: zipURL, to: output)
+        }
+
+        #expect(try String(contentsOf: existingA, encoding: .utf8) == "OLD-A")
+        #expect(try String(contentsOf: keep, encoding: .utf8) == "KEEP")
+        #expect(!FileManager.default.fileExists(atPath: output.appendingPathComponent("new.txt").path))
+        #expect(!FileManager.default.fileExists(atPath: readOnlySub.appendingPathComponent("b.txt").path))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempRoot.path)
+        #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
+    }
+
+    @Test func successfulCommitOverwritesExistingFilesAndRemovesBackups() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-commit-ok-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        let output = tempRoot.appendingPathComponent("out", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let existingA = output.appendingPathComponent("a.txt")
+        let keep = output.appendingPathComponent("keep.txt")
+        try Data("OLD-A".utf8).write(to: existingA)
+        try Data("KEEP".utf8).write(to: keep)
+        let zipURL = tempRoot.appendingPathComponent("commit-ok.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "a.txt", storedData: Data("NEW-A".utf8), uncompressedData: Data("NEW-A".utf8), method: 0),
+            RawZipEntry(name: "sub/b.txt", storedData: Data("NEW-B".utf8), uncompressedData: Data("NEW-B".utf8), method: 0)
+        ], to: zipURL)
+
+        let files = try ZipArchiveExtractor.extract(archiveURL: zipURL, to: output)
+
+        #expect(try String(contentsOf: existingA, encoding: .utf8) == "NEW-A")
+        #expect(try String(contentsOf: keep, encoding: .utf8) == "KEEP")
+        #expect(try String(contentsOf: output.appendingPathComponent("sub/b.txt"), encoding: .utf8) == "NEW-B")
+        #expect(files.count == 2)
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempRoot.path)
+        #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
+    }
+
     private func createZip(from directory: URL, to zipURL: URL) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")

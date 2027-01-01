@@ -25,9 +25,11 @@ final class AppModel {
     private let pasteboardWriter: PasteboardWriting
     private let accessibility: AccessibilityControlling
     private let repositoryError: Error?
+    private let exportProtectionReader: ProtectedExportFileNamesReader
     private var pasteTarget: ApplicationTargeting?
     private var maintenanceTask: Task<Void, Never>?
     private var startupTask: Task<Void, Never>?
+    private var startupGeneration = 0
     private var terminationObserver: NSObjectProtocol?
     @ObservationIgnored private var noticeDismissalTask: Task<Void, Never>?
     @ObservationIgnored private var isReadyForPresentation = false
@@ -64,6 +66,7 @@ final class AppModel {
         pastedImageExportDirectory: URL? = nil,
         pasteboardWriter: PasteboardWriting? = nil,
         accessibility: AccessibilityControlling? = nil,
+        exportProtectionReader: ProtectedExportFileNamesReader? = nil,
         startsMonitoring: Bool? = nil,
         runsMaintenance: Bool? = nil,
         presentsOnboarding: Bool? = nil,
@@ -114,8 +117,11 @@ final class AppModel {
             ?? AppRuntimeEnvironment.storageRootOverride?.appending(path: "PastedImages", directoryHint: .isDirectory)
             ?? PastedImageExportStore.defaultDirectory
         self.pastedImageExportDirectory = exportDirectory
-        self.pasteboardWriter = pasteboardWriter ?? SystemPasteboardWriter(imageExportDirectory: exportDirectory)
+        self.pasteboardWriter = pasteboardWriter
+            ?? Self.defaultPasteboardWriter(isTestHost: isTestHost, exportDirectory: exportDirectory)
         self.accessibility = accessibility ?? SystemAccessibilityClient()
+        self.exportProtectionReader = exportProtectionReader
+            ?? Self.defaultExportProtectionReader(isTestHost: isTestHost)
 
         if let sharedImportStore {
             self.sharedImportStore = sharedImportStore
@@ -158,7 +164,7 @@ final class AppModel {
                 self?.showNotice("剪贴板记录失败：\(error.localizedDescription)")
             }
             self.monitor = ClipboardMonitor(
-                pasteboard: SystemPasteboardClient(),
+                pasteboard: Self.defaultMonitorPasteboard(isTestHost: isTestHost),
                 repository: loadedRepository,
                 settings: { [weak self] in self?.settings ?? .default },
                 sourceTracker: isTestHost ? nil : WorkspaceClipboardSourceTracker(),
@@ -184,10 +190,42 @@ final class AppModel {
         if effectiveTermination {
             installTerminationObserver()
         }
-        let delay = self.startupDelay
+        scheduleStartup()
+    }
+
+    static func defaultExportProtectionReader(isTestHost: Bool) -> ProtectedExportFileNamesReader {
+        isTestHost ? .inactive : .pasteboardReader()
+    }
+
+    static func defaultMonitorPasteboard(isTestHost: Bool) -> PasteboardReading {
+        if isTestHost { return InactivePasteboardClient() }
+        return SystemPasteboardClient()
+    }
+
+    static func defaultPasteboardWriter(isTestHost: Bool, exportDirectory: URL) -> PasteboardWriting {
+        if isTestHost { return InactivePasteboardWriter() }
+        return SystemPasteboardWriter(imageExportDirectory: exportDirectory)
+    }
+
+    private func scheduleStartup() {
+        startupGeneration += 1
+        let generation = startupGeneration
+        let delay = startupDelay
+        startupTask?.cancel()
         startupTask = Task { @MainActor [weak self] in
-            if delay > .zero { try? await Task.sleep(for: delay) }
-            guard let self, !self.hasStopped else { return }
+            if delay > .zero {
+                do {
+                    try await Task.sleep(for: delay)
+                } catch {
+                    // Cancellation must terminate this startup generation, not
+                    // fall through to finishStartup after stop()/start().
+                    return
+                }
+            }
+            guard let self,
+                  !Task.isCancelled,
+                  !self.hasStopped,
+                  self.startupGeneration == generation else { return }
             self.finishStartup()
         }
     }
@@ -196,7 +234,7 @@ final class AppModel {
     /// finish launching. Creating NSHostingController/HUD views synchronously
     /// from AppModel.init triggers an AttributeGraph precondition failure.
     private func finishStartup() {
-        guard !hasStopped else { return }
+        guard !hasStopped, !isReadyForPresentation else { return }
         isReadyForPresentation = true
         if monitoringEnabled { monitor?.start() }
         if let pendingNotice {
@@ -215,13 +253,7 @@ final class AppModel {
         if hasStopped || !isReadyForPresentation {
             hasStopped = false
             if terminationObservationEnabled, terminationObserver == nil { installTerminationObserver() }
-            startupTask?.cancel()
-            let delay = startupDelay
-            startupTask = Task { @MainActor [weak self] in
-                if delay > .zero { try? await Task.sleep(for: delay) }
-                guard let self, !self.hasStopped else { return }
-                self.finishStartup()
-            }
+            scheduleStartup()
         } else {
             monitor?.start()
         }
@@ -232,6 +264,7 @@ final class AppModel {
         hasStopped = true
         isReadyForPresentation = false
         pendingNotice = nil
+        startupGeneration += 1
         startupTask?.cancel()
         startupTask = nil
         monitor?.stop()
@@ -299,17 +332,7 @@ final class AppModel {
     /// until the clipboard moves on, so clearing history does not leave a
     /// dangling file URL in the active clipboard.
     private func clipboardProtectedExportFileNames() -> Set<String> {
-        let pasteboard = NSPasteboard.general
-        let urls = (pasteboard.readObjects(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        ) as? [URL]) ?? []
-        let root = pastedImageExportDirectory.standardizedFileURL
-        return Set(urls.compactMap { url -> String? in
-            let standardized = url.standardizedFileURL
-            guard standardized.deletingLastPathComponent().path == root.path else { return nil }
-            return standardized.lastPathComponent
-        })
+        exportProtectionReader.read(pastedImageExportDirectory)
     }
 
     func clearPreviewCache() {

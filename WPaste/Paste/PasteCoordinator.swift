@@ -7,6 +7,13 @@ protocol PasteboardWriting: AnyObject {
 }
 
 @MainActor
+final class InactivePasteboardWriter: PasteboardWriting {
+    let isInactive = true
+
+    func write(_ payload: ClipboardPayload, asPlainText: Bool) -> Bool { false }
+}
+
+@MainActor
 final class SystemPasteboardWriter: PasteboardWriting {
     private let pasteboard: NSPasteboard
     private let applicationSupportDirectory: URL

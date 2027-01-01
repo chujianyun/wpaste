@@ -98,7 +98,9 @@ enum ZipArchiveExtractor {
 
         var stagedRelativePaths: [String] = []
         var stagedPathSet: Set<String> = []
-        var committedURLs: [URL] = []
+        var committedRecords: [(target: URL, backup: URL?)] = []
+        var createdDirectories: [URL] = []
+        let backupRoot = staging.appending(path: ".backup", directoryHint: .isDirectory)
 
         do {
             var cursor = centralDirOffset
@@ -198,29 +200,68 @@ enum ZipArchiveExtractor {
                 let source = staging.appendingPathComponent(relativePath).standardizedFileURL
                 let target = destination.appendingPathComponent(relativePath).standardizedFileURL
                 guard target.path.hasPrefix(destination.path + "/") else { continue }
-                try fileManager.createDirectory(
-                    at: target.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                if fileManager.fileExists(atPath: target.path) {
-                    try fileManager.removeItem(at: target)
+                let parent = target.deletingLastPathComponent()
+                for directory in missingDirectories(for: parent, fileManager: fileManager) {
+                    try fileManager.createDirectory(at: directory, withIntermediateDirectories: false)
+                    createdDirectories.append(directory)
                 }
-                try fileManager.moveItem(at: source, to: target)
-                committedURLs.append(target)
+                var backupURL: URL?
+                if fileManager.fileExists(atPath: target.path) {
+                    // Move any existing file aside before replacing it so a
+                    // later commit failure can restore the original contents.
+                    let backup = backupRoot.appendingPathComponent(relativePath).standardizedFileURL
+                    guard backup.path.hasPrefix(backupRoot.path + "/") else { continue }
+                    try fileManager.createDirectory(
+                        at: backup.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try fileManager.moveItem(at: target, to: backup)
+                    backupURL = backup
+                }
+                do {
+                    try fileManager.moveItem(at: source, to: target)
+                    committedRecords.append((target, backupURL))
+                } catch {
+                    if let backupURL {
+                        try? fileManager.moveItem(at: backupURL, to: target)
+                    }
+                    throw error
+                }
             }
             try? fileManager.removeItem(at: staging)
-            return committedURLs.sorted { $0.path < $1.path }
+            return committedRecords.map(\.target).sorted { $0.path < $1.path }
         } catch {
+            for record in committedRecords.reversed() {
+                if fileManager.fileExists(atPath: record.target.path) {
+                    try? fileManager.removeItem(at: record.target)
+                }
+                if let backup = record.backup, fileManager.fileExists(atPath: backup.path) {
+                    try? fileManager.moveItem(at: backup, to: record.target)
+                }
+            }
+            for directory in createdDirectories.reversed() {
+                if let contents = try? fileManager.contentsOfDirectory(atPath: directory.path), contents.isEmpty {
+                    try? fileManager.removeItem(at: directory)
+                }
+            }
             try? fileManager.removeItem(at: staging)
             if !destinationExisted {
                 try? fileManager.removeItem(at: destination)
-            } else {
-                for url in committedURLs {
-                    try? fileManager.removeItem(at: url)
-                }
             }
             throw error
         }
+    }
+
+    private static func missingDirectories(for directory: URL, fileManager: FileManager) -> [URL] {
+        var missing: [URL] = []
+        var current = directory.standardizedFileURL
+        while !fileManager.fileExists(atPath: current.path) {
+            missing.append(current)
+            let parent = current.deletingLastPathComponent()
+            if parent.path == current.path { break }
+            current = parent
+        }
+        return missing.reversed()
     }
 
     private static func findEndOfCentralDirectory(in data: Data) throws -> Int {

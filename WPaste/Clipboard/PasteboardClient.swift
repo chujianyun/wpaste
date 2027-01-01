@@ -9,6 +9,14 @@ protocol PasteboardReading: AnyObject {
 }
 
 @MainActor
+final class InactivePasteboardClient: PasteboardReading {
+    let isInactive = true
+    var changeCount: Int { 0 }
+
+    func snapshot() -> PasteboardSnapshot? { nil }
+}
+
+@MainActor
 final class SystemPasteboardClient: PasteboardReading {
     private let pasteboard: NSPasteboard
 

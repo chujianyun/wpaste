@@ -424,4 +424,126 @@ struct AppModelRegressionTests {
         try await Task.sleep(for: .milliseconds(350))
         #expect(!controller.hasVisibleToast)
     }
+
+    @Test func canceledStartupDoesNotRunFinishStartupEarlyOrTwice() async throws {
+        let root = TestIsolation.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedDirectory = root.appending(path: "SharedImports", directoryHint: .isDirectory)
+        let oldBatch = sharedDirectory.appending(path: "old", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: oldBatch, withIntermediateDirectories: true)
+        try Data("chat".utf8).write(to: oldBatch.appending(path: "chat.txt"))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+            ofItemAtPath: oldBatch.path
+        )
+        var settings = AppSettings.default
+        settings.retention = .oneDay
+        let repository = try HistoryRepository.inMemory(imageFileStore: ImageFileStore(rootDirectory: root))
+        let model = try TestIsolation.makeAppModel(
+            settings: settings,
+            repository: repository,
+            root: root,
+            sharedImportStore: SharedImportStore(directories: [sharedDirectory]),
+            pastedImageExportDirectory: root.appending(path: "PastedImages", directoryHint: .isDirectory),
+            runsMaintenance: true,
+            startupDelay: .milliseconds(500)
+        )
+        defer { model.stop() }
+
+        try await Task.sleep(for: .milliseconds(40))
+        model.stop()
+        model.start()
+        try await Task.sleep(for: .milliseconds(140))
+
+        // The canceled generation must not fall through into finishStartup.
+        #expect(FileManager.default.fileExists(atPath: oldBatch.path))
+
+        try await Task.sleep(for: .milliseconds(520))
+        // The new generation runs maintenance once after its delay.
+        #expect(!FileManager.default.fileExists(atPath: oldBatch.path))
+    }
+
+    @Test func clearHistoryPreservesInjectedProtectedExports() throws {
+        let root = TestIsolation.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let exportDirectory = root.appending(path: "PastedImages", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+        let keep = exportDirectory.appending(path: "keep.png")
+        let extra = exportDirectory.appending(path: "extra.png")
+        try Data("keep".utf8).write(to: keep)
+        try Data("extra".utf8).write(to: extra)
+        let repository = try HistoryRepository.inMemory()
+        let model = try TestIsolation.makeAppModel(
+            repository: repository,
+            root: root,
+            pastedImageExportDirectory: exportDirectory,
+            exportProtectionReader: ProtectedExportFileNamesReader { _ in ["keep.png"] }
+        )
+        defer { model.stop() }
+
+        model.clearHistory()
+
+        #expect(FileManager.default.fileExists(atPath: keep.path))
+        #expect(!FileManager.default.fileExists(atPath: extra.path))
+    }
+
+    @Test func overlayToastShortCopyMessageFitsOnSingleLine() throws {
+        let controller = OverlayWindowController()
+        defer { controller.hideToast() }
+        let short = "已复制到剪贴板"
+        controller.showToast(short, duration: .seconds(30))
+
+        let window = try #require(controller.toastWindowForTesting)
+        let label = try #require(window.contentView?.subviews.compactMap { $0 as? NSTextField }.first)
+        let fitting = label.sizeThatFits(NSSize(width: label.frame.width, height: CGFloat.greatestFiniteMagnitude))
+        #expect(label.stringValue == short)
+        #expect(fitting.width <= label.frame.width + 1)
+        #expect(fitting.height <= label.frame.height + 1)
+        #expect(fitting.height <= 17)
+        #expect(window.frame.height >= 40 && window.frame.height <= 46)
+    }
+
+    @Test func overlayToastWithExplicitNewlinesDoesNotClip() throws {
+        let controller = OverlayWindowController()
+        defer { controller.hideToast() }
+        let message = "第一行\n第二行\n第三行\n第四行\n第五行"
+        controller.showToast(message, duration: .seconds(30))
+
+        let window = try #require(controller.toastWindowForTesting)
+        let label = try #require(window.contentView?.subviews.compactMap { $0 as? NSTextField }.first)
+        let fitting = label.sizeThatFits(NSSize(width: label.frame.width, height: CGFloat.greatestFiniteMagnitude))
+        #expect(label.stringValue == message)
+        #expect(fitting.height > 60)
+        #expect(fitting.height <= label.frame.height + 1)
+        #expect(window.frame.height >= 100)
+    }
+
+    @Test func historyStoreReloadsAfterImageDeletionFailure() throws {
+        let root = TestIsolation.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ImageFileStore(rootDirectory: root)
+        let repository = try HistoryRepository.inMemory(imageFileStore: store)
+        let item = try repository.upsert(
+            candidate: ParsedClipboard(
+                payload: .image(.init(width: 2, height: 2, relativePath: "")),
+                source: source,
+                imageData: Data([1, 2, 3, 4])
+            ),
+            fingerprint: "delete-reload"
+        )
+        let history = HistoryStore(repository: repository)
+        try history.reload()
+        #expect(history.items.count == 1)
+        let imagesDirectory = root.appending(path: "Images", directoryHint: .isDirectory)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: imagesDirectory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: imagesDirectory.path) }
+
+        #expect(throws: CleanupError.self) {
+            try history.delete(id: item.id)
+        }
+        #expect(history.items.isEmpty)
+        #expect(try repository.items().isEmpty)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: imagesDirectory.path)
+        try repository.removeOrphanImages()
+    }
 }
