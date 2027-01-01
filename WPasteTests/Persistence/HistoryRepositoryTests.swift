@@ -99,5 +99,72 @@ struct HistoryRepositoryTests {
         }
         #expect(try repository.pinboards().map(\.name) == ["Work"])
     }
+
+    @Test func removeOrphanImagesDeletesOnlyUnreferencedFiles() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ImageFileStore(rootDirectory: root)
+        let repository = try HistoryRepository.inMemory(imageFileStore: store)
+        let referenced = try repository.upsert(
+            candidate: ParsedClipboard(
+                payload: .image(.init(width: 1, height: 1, relativePath: "")),
+                source: source,
+                imageData: Data([1, 2, 3])
+            ),
+            fingerprint: "referenced-image"
+        )
+        guard case let .image(referencedMetadata) = referenced.payload else {
+            Issue.record("Expected image")
+            return
+        }
+        let orphanRelativePath = try store.save(Data([9, 9]), fileExtension: "png")
+
+        try repository.removeOrphanImages()
+
+        #expect(!store.exists(relativePath: orphanRelativePath))
+        #expect(store.exists(relativePath: referencedMetadata.relativePath))
+    }
+
+    @Test func addRejectsMissingItemOrPinboard() throws {
+        let repository = try HistoryRepository.inMemory()
+        let item = try repository.upsert(payload: .text("value"), fingerprint: "value", source: source)
+        let board = try repository.createPinboard(name: "Board")
+
+        #expect(throws: PersistenceError.missingItemOrPinboard) {
+            try repository.add(itemID: UUID(), toPinboard: board.id)
+        }
+        #expect(throws: PersistenceError.missingItemOrPinboard) {
+            try repository.add(itemID: item.id, toPinboard: UUID())
+        }
+        #expect(try repository.itemIDs(inPinboard: board.id).isEmpty)
+    }
+
+    @Test func clearPropagatesImageCleanupFailureButRemovesAllDatabaseRecords() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ImageFileStore(rootDirectory: root)
+        let repository = try HistoryRepository.inMemory(imageFileStore: store)
+        let item = try repository.upsert(
+            candidate: ParsedClipboard(
+                payload: .image(.init(width: 1, height: 1, relativePath: "")),
+                source: source,
+                imageData: Data([1, 2, 3])
+            ),
+            fingerprint: "image-clear-failure"
+        )
+        guard case let .image(metadata) = item.payload else {
+            Issue.record("Expected image")
+            return
+        }
+        let imagesDirectory = root.appending(path: "Images", directoryHint: .isDirectory)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: imagesDirectory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: imagesDirectory.path) }
+
+        #expect(throws: CleanupError.self) {
+            try repository.clear()
+        }
+        #expect(try repository.items().isEmpty)
+        #expect(FileManager.default.fileExists(atPath: root.appending(path: metadata.relativePath).path))
+    }
 }
 

@@ -17,36 +17,61 @@ struct PastedImageExportStore {
     }
 
     /// Removes exported files whose modification date is older than `maxAge`.
-    func cleanup(olderThan maxAge: TimeInterval, now: Date = .now) throws {
-        guard let urls = try? fileManager.contentsOfDirectory(
+    /// Files named in `preserving` (for example, the image currently referenced
+    /// by the system pasteboard) are kept. All other deletions are still
+    /// attempted after a failure.
+    func cleanup(
+        olderThan maxAge: TimeInterval,
+        preserving: Set<String> = [],
+        now: Date = .now
+    ) throws {
+        guard fileManager.fileExists(atPath: directory.path) else { return }
+        let urls = try fileManager.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.contentModificationDateKey],
             options: [.skipsHiddenFiles]
-        ) else { return }
+        )
         let cutoff = now.addingTimeInterval(-maxAge)
-        for url in urls {
-            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey])
-            let modified = values?.contentModificationDate ?? .distantPast
-            if modified < cutoff {
-                try? fileManager.removeItem(at: url)
+        var failures: [Error] = []
+        for url in urls where !preserving.contains(url.lastPathComponent) {
+            do {
+                let values = try url.resourceValues(forKeys: [.contentModificationDateKey])
+                let modified = values.contentModificationDate ?? .distantPast
+                if modified < cutoff {
+                    try fileManager.removeItem(at: url)
+                }
+            } catch {
+                failures.append(error)
             }
         }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
     }
 
     /// Removes exported files older than `gracePeriod` relative to `now`.
-    /// Passing zero removes every exported file.
-    func removeAll(keepingNewerThan gracePeriod: TimeInterval = 0, now: Date = .now) throws {
-        if gracePeriod <= 0 {
-            guard let urls = try? fileManager.contentsOfDirectory(
-                at: directory,
-                includingPropertiesForKeys: nil,
-                options: []
-            ) else { return }
-            for url in urls {
-                try? fileManager.removeItem(at: url)
-            }
+    /// Passing zero removes every exported file except preserved names.
+    func removeAll(
+        keepingNewerThan gracePeriod: TimeInterval = 0,
+        preserving: Set<String> = [],
+        now: Date = .now
+    ) throws {
+        if gracePeriod > 0 {
+            try cleanup(olderThan: gracePeriod, preserving: preserving, now: now)
             return
         }
-        try cleanup(olderThan: gracePeriod, now: now)
+        guard fileManager.fileExists(atPath: directory.path) else { return }
+        let urls = try fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: []
+        )
+        var failures: [Error] = []
+        for url in urls where !preserving.contains(url.lastPathComponent) {
+            do {
+                try fileManager.removeItem(at: url)
+            } catch {
+                failures.append(error)
+            }
+        }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
     }
 }

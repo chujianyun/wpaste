@@ -12,6 +12,7 @@ struct HistoryOverlayView: View {
     let onOpenSettings: () -> Void
     var onCopyOnly: ((ClipboardItem) -> Void)? = nil
     var onOpenFeedback: () -> Void = {}
+    var onModalPresentationChange: (Bool) -> Void = { _ in }
 
     @State private var navigation = OverlayNavigation(itemCount: 0)
     @State private var selectedPinboardID: UUID?
@@ -26,6 +27,10 @@ struct HistoryOverlayView: View {
 
     private var keyRouter: OverlayKeyRouter {
         OverlayKeyRouter(shortcuts: shortcutBindings)
+    }
+
+    private var isShowingModalAlert: Bool {
+        showingNewPinboard || boardBeingRenamed != nil
     }
 
     var body: some View {
@@ -66,6 +71,12 @@ struct HistoryOverlayView: View {
         .onChange(of: selectedPinboardID) { _, _ in
             syncCount()
             verifySelectedPinboard()
+        }
+        .onChange(of: isShowingModalAlert) { _, presented in
+            onModalPresentationChange(presented)
+        }
+        .onDisappear {
+            if isShowingModalAlert { onModalPresentationChange(false) }
         }
         .alert("新建 Pinboard", isPresented: $showingNewPinboard) {
             TextField("名称", text: $newPinboardName)
@@ -108,7 +119,10 @@ struct HistoryOverlayView: View {
                 .frame(width: 300, height: 26)
             boardButton(title: "剪贴板历史", id: nil)
             ForEach(pinboards.pinboards) { board in boardButton(title: board.name, id: board.id) }
-            Button { showingNewPinboard = true } label: { Image(systemName: "plus") }
+            Button {
+                onModalPresentationChange(true)
+                showingNewPinboard = true
+            } label: { Image(systemName: "plus") }
                 .buttonStyle(.plain)
             if plainTextModeActive {
                 Text("纯文本")
@@ -146,8 +160,9 @@ struct HistoryOverlayView: View {
             .contextMenu {
                 if let id, let index = pinboards.pinboards.firstIndex(where: { $0.id == id }) {
                     Button("重命名") {
-                        boardBeingRenamed = pinboards.pinboards[index]
+                        onModalPresentationChange(true)
                         renamedBoardName = title
+                        boardBeingRenamed = pinboards.pinboards[index]
                     }
                     Button("向左移动") {
                         do { try pinboards.move(id: id, to: max(0, index - 1)) } catch {

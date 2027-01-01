@@ -71,4 +71,60 @@ struct SharedImportStoreTests {
 
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
+
+    @Test func removeAllContinuesWithOtherDirectoriesAfterPermissionFailure() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let locked = root.appending(path: "locked", directoryHint: .isDirectory)
+        let writable = root.appending(path: "writable", directoryHint: .isDirectory)
+        for directory in [locked, writable] {
+            try FileManager.default.createDirectory(at: directory.appending(path: "batch"), withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: directory.appending(path: "batch/file.txt"))
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        let store = SharedImportStore(directories: [locked, writable])
+
+        #expect(throws: CleanupError.self) {
+            try store.removeAll()
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: writable.path).isEmpty)
+        #expect(!(try FileManager.default.contentsOfDirectory(atPath: locked.path)).isEmpty)
+    }
+
+    @Test func pastedImageExportPreservesProtectedFilesAndReportsFailures() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let keep = root.appending(path: "keep.png")
+        let old = root.appending(path: "old.png")
+        let fresh = root.appending(path: "fresh.png")
+        for url in [keep, old, fresh] { try Data("x".utf8).write(to: url) }
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+            ofItemAtPath: old.path
+        )
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+            ofItemAtPath: keep.path
+        )
+        let store = PastedImageExportStore(directory: root)
+
+        try store.cleanup(olderThan: 86_400, preserving: ["keep.png"])
+
+        #expect(FileManager.default.fileExists(atPath: keep.path))
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(FileManager.default.fileExists(atPath: fresh.path))
+
+        try store.removeAll(preserving: ["keep.png"])
+
+        #expect(FileManager.default.fileExists(atPath: keep.path))
+        #expect(!FileManager.default.fileExists(atPath: fresh.path))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path) }
+        #expect(throws: CleanupError.self) {
+            try store.removeAll()
+        }
+    }
 }

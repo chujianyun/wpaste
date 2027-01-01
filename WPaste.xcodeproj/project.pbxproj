@@ -29,6 +29,7 @@
 		384D353D37571BD0EFCC46F3 /* HistoryOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FBAB8EC3AC118333856AB88 /* HistoryOverlayView.swift */; };
 		3D3D462836065C0DFB087CD2 /* CardContentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F81879232C1A938E9A847A1 /* CardContentViews.swift */; };
 		3F5993BAD659D0FF68981CC4 /* ClipboardParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F97DB7A4603C3CA3FB3E5D96 /* ClipboardParserTests.swift */; };
+		4026F0EE73989B60DB476A1C /* CleanupError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CFD35EE3E165BD0243F90FA /* CleanupError.swift */; };
 		433F21E1A1715DF9900E0B05 /* HistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9344781979BA362272D663AA /* HistoryStore.swift */; };
 		43A157C488F86BDB0CD14AC4 /* ClipboardMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B13C043204BB797C4F1C27 /* ClipboardMonitor.swift */; };
 		459DFB7A8B883325F7138B6C /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6724F7B29D19B84F51ACBAA5 /* GeneralSettingsView.swift */; };
@@ -36,6 +37,7 @@
 		4A28FD617DEB105EF4892E17 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F60FFA5ED8E49167C337C67 /* OnboardingView.swift */; };
 		4D4E085CD8132F86D0CB0CBA /* SharedImportStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65227887FB63BCFFF9038164 /* SharedImportStoreTests.swift */; };
 		541764E44880AD665BD1C98F /* ZipArchiveExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4E9D85FECA299F92ABCE42 /* ZipArchiveExtractor.swift */; };
+		57B78B9ECF5A6C29FC017F6F /* OverlayWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A2B6A8BDA1808A6C1B06397 /* OverlayWindowControllerTests.swift */; };
 		5AE2F89F7180BB53A8201301 /* SharedChatArchiveFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4D60FC3F31D3E239041F3BC /* SharedChatArchiveFormatter.swift */; };
 		5B7942EF0AD50EA13E284041 /* PasteCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9960C15B36C1BCCA5E97F9C /* PasteCoordinatorTests.swift */; };
 		5C35693C3AE6F827E340C8C4 /* ClipboardCardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F23A2797B52B2C519C1CB0E /* ClipboardCardViewTests.swift */; };
@@ -146,6 +148,8 @@
 		496AB6239226B3A592BE1EDC /* AppModelRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelRegressionTests.swift; sourceTree = "<group>"; };
 		4F9821B166A7C90CC1CF65C5 /* IsolationCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsolationCheckTests.swift; sourceTree = "<group>"; };
 		52306C3CEB128770C52C1B82 /* ShortcutRecorderButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderButton.swift; sourceTree = "<group>"; };
+		5A2B6A8BDA1808A6C1B06397 /* OverlayWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayWindowControllerTests.swift; sourceTree = "<group>"; };
+		5CFD35EE3E165BD0243F90FA /* CleanupError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupError.swift; sourceTree = "<group>"; };
 		65227887FB63BCFFF9038164 /* SharedImportStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedImportStoreTests.swift; sourceTree = "<group>"; };
 		6724F7B29D19B84F51ACBAA5 /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
 		6F81879232C1A938E9A847A1 /* CardContentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardContentViews.swift; sourceTree = "<group>"; };
@@ -495,6 +499,7 @@
 		C6B4D99EA247C704C81ACA7D /* Support */ = {
 			isa = PBXGroup;
 			children = (
+				5CFD35EE3E165BD0243F90FA /* CleanupError.swift */,
 				DC9F4EE62B6A37AA8D5D1B17 /* PreferencesStore.swift */,
 			);
 			path = Support;
@@ -572,6 +577,7 @@
 			children = (
 				131A6405282A7885B2E953C8 /* OverlayKeyRouterTests.swift */,
 				410D525D3DC64FE7F1F6910F /* OverlayPlacementTests.swift */,
+				5A2B6A8BDA1808A6C1B06397 /* OverlayWindowControllerTests.swift */,
 			);
 			path = Overlay;
 			sourceTree = "<group>";
@@ -699,6 +705,7 @@
 				9899A592FE465F919C7B867F /* AppRuntimeEnvironment.swift in Sources */,
 				0CD97FA471CEC05CC9C2DDD7 /* AppSettings.swift in Sources */,
 				3D3D462836065C0DFB087CD2 /* CardContentViews.swift in Sources */,
+				4026F0EE73989B60DB476A1C /* CleanupError.swift in Sources */,
 				8D2179177EBECAE933ABEC8A /* ClipboardCardView.swift in Sources */,
 				AB67E14B6C3242667E467F55 /* ClipboardItem.swift in Sources */,
 				43A157C488F86BDB0CD14AC4 /* ClipboardMonitor.swift in Sources */,
@@ -779,6 +786,7 @@
 				1AAC379A5233C8813DBCF29D /* OverlayKeyRouterTests.swift in Sources */,
 				F4AD730FBAEC8E077209CA7B /* OverlayNavigationTests.swift in Sources */,
 				07B622426AB13D6F593CEA79 /* OverlayPlacementTests.swift in Sources */,
+				57B78B9ECF5A6C29FC017F6F /* OverlayWindowControllerTests.swift in Sources */,
 				5B7942EF0AD50EA13E284041 /* PasteCoordinatorTests.swift in Sources */,
 				2383FE8196B096A73E56B1CE /* PrivacyFilterTests.swift in Sources */,
 				C22CEB6E394FC52E97D517F3 /* SettingsPersistenceTests.swift in Sources */,

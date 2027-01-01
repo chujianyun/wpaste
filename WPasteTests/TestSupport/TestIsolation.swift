@@ -96,7 +96,8 @@ enum TestIsolation {
         startsMonitoring: Bool = false,
         runsMaintenance: Bool = false,
         presentsOnboarding: Bool = false,
-        observesTermination: Bool = false
+        observesTermination: Bool = false,
+        startupDelay: Duration = .zero
     ) throws -> AppModel {
         let base = root ?? makeTempDirectory()
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
@@ -118,7 +119,8 @@ enum TestIsolation {
             startsMonitoring: startsMonitoring,
             runsMaintenance: runsMaintenance,
             presentsOnboarding: presentsOnboarding,
-            observesTermination: observesTermination
+            observesTermination: observesTermination,
+            startupDelay: startupDelay
         )
     }
 }

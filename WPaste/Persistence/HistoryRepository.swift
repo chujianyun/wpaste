@@ -92,7 +92,10 @@ final class HistoryRepository {
         do {
             let item = try upsert(payload: payload, fingerprint: fingerprint, source: candidate.source, at: date)
             if let previousImagePath, previousImagePath != newlySavedPath {
-                try imageFileStore?.delete(relativePath: previousImagePath)
+                // The record now points at the new image; an old-file cleanup
+                // failure must not roll back or delete the live image. Orphan
+                // cleanup will retry it on the next maintenance pass.
+                try? imageFileStore?.delete(relativePath: previousImagePath)
             }
             return item
         } catch {
@@ -118,7 +121,7 @@ final class HistoryRepository {
         let memberships = FetchDescriptor<PinboardItemRecord>(predicate: #Predicate { $0.itemID == id })
         try context.fetch(memberships).forEach(context.delete)
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
     }
 
     func clear() throws {
@@ -126,7 +129,7 @@ final class HistoryRepository {
         try context.delete(model: HistoryRecord.self)
         try context.delete(model: PinboardItemRecord.self)
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
     }
 
     @discardableResult
@@ -145,8 +148,31 @@ final class HistoryRepository {
             }
         }
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
         return expired.count
+    }
+
+    /// Best-effort deletion of image files after the database transaction has
+    /// already committed. Every path is attempted; failures are aggregated so
+    /// callers can still run the remaining cleanup steps and later maintenance
+    /// can reclaim orphaned files.
+    private func deleteImageFiles(at paths: [String]) throws {
+        var failures: [Error] = []
+        for path in paths {
+            do {
+                try imageFileStore?.delete(relativePath: path)
+            } catch {
+                failures.append(error)
+            }
+        }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
+    }
+
+    /// Removes files under `Images/` that are no longer referenced by any
+    /// history record (for example after an earlier deletion failure).
+    func removeOrphanImages() throws {
+        let referenced = Set(try context.fetch(FetchDescriptor<HistoryRecord>()).compactMap(\.imageRelativePath))
+        try imageFileStore?.removeUnreferencedFiles(keeping: referenced)
     }
 
     func pinboards() throws -> [Pinboard] {
@@ -193,6 +219,10 @@ final class HistoryRepository {
     }
 
     func add(itemID: UUID, toPinboard pinboardID: UUID) throws {
+        let itemDescriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.id == itemID })
+        guard try context.fetch(itemDescriptor).first != nil else { throw PersistenceError.missingItemOrPinboard }
+        let boardDescriptor = FetchDescriptor<PinboardRecord>(predicate: #Predicate { $0.id == pinboardID })
+        guard try context.fetch(boardDescriptor).first != nil else { throw PersistenceError.missingItemOrPinboard }
         let descriptor = FetchDescriptor<PinboardItemRecord>(predicate: #Predicate {
             $0.itemID == itemID && $0.pinboardID == pinboardID
         })

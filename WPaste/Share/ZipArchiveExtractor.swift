@@ -89,92 +89,138 @@ enum ZipArchiveExtractor {
         }
 
         let fileManager = FileManager.default
-        try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
-        let canonicalDestination = destinationDirectory.standardizedFileURL
+        let destination = destinationDirectory.standardizedFileURL
+        let destinationExisted = fileManager.fileExists(atPath: destination.path)
+        let stagingParent = destination.deletingLastPathComponent()
+        try fileManager.createDirectory(at: stagingParent, withIntermediateDirectories: true)
+        let staging = stagingParent.appending(path: ".wpaste-zip-stage-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
 
-        var cursor = centralDirOffset
-        var extractedURLs: [URL] = []
-        var totalUncompressedSize = 0
+        var stagedRelativePaths: [String] = []
+        var stagedPathSet: Set<String> = []
+        var committedURLs: [URL] = []
 
-        for _ in 0..<entryCount {
-            guard cursor + 46 <= centralDirOffset + centralDirSize else {
-                throw ZipArchiveError.invalidArchiveFormat
+        do {
+            var cursor = centralDirOffset
+            var totalUncompressedSize = 0
+
+            for _ in 0..<entryCount {
+                guard cursor + 46 <= centralDirOffset + centralDirSize else {
+                    throw ZipArchiveError.invalidArchiveFormat
+                }
+                guard data.readLE(UInt32.self, at: cursor) == centralDirSignature else {
+                    throw ZipArchiveError.invalidArchiveFormat
+                }
+
+                let compressionMethod = data.readLE(UInt16.self, at: cursor + 10)
+                let expectedCRC = data.readLE(UInt32.self, at: cursor + 16)
+                let compressedSize = Int(data.readLE(UInt32.self, at: cursor + 20))
+                let uncompressedSize = Int(data.readLE(UInt32.self, at: cursor + 24))
+                let fileNameLength = Int(data.readLE(UInt16.self, at: cursor + 28))
+                let extraFieldLength = Int(data.readLE(UInt16.self, at: cursor + 30))
+                let commentLength = Int(data.readLE(UInt16.self, at: cursor + 32))
+                let localHeaderOffset = Int(data.readLE(UInt32.self, at: cursor + 42))
+
+                let nameStart = cursor + 46
+                let nameEnd = nameStart + fileNameLength
+                guard nameEnd <= centralDirOffset + centralDirSize else {
+                    throw ZipArchiveError.invalidArchiveFormat
+                }
+
+                let nameData = data.subdata(in: nameStart..<nameEnd)
+                let rawName = decodeFileName(nameData)
+
+                cursor = nameEnd + extraFieldLength + commentLength
+
+                guard let relativePath = sanitizedRelativePath(rawName) else {
+                    continue
+                }
+
+                // Reject absurd or overflowing declared sizes before allocating or
+                // decoding anything based on untrusted archive headers.
+                guard uncompressedSize >= 0, uncompressedSize <= limits.maxEntryUncompressedSize else {
+                    throw ZipArchiveError.entryTooLarge(relativePath)
+                }
+                guard compressedSize >= 0 else {
+                    throw ZipArchiveError.invalidEntrySize(relativePath)
+                }
+                let (newTotal, overflow) = totalUncompressedSize.addingReportingOverflow(uncompressedSize)
+                guard !overflow, newTotal <= limits.maxTotalUncompressedSize else {
+                    throw ZipArchiveError.entryTooLarge(relativePath)
+                }
+
+                let fileData = try extractEntryPayload(
+                    from: data,
+                    localHeaderOffset: localHeaderOffset,
+                    compressionMethod: compressionMethod,
+                    compressedSize: compressedSize,
+                    uncompressedSize: uncompressedSize,
+                    entryName: relativePath
+                )
+                guard fileData.count == uncompressedSize else {
+                    throw ZipArchiveError.invalidEntrySize(relativePath)
+                }
+                guard crc32(fileData) == expectedCRC else {
+                    throw ZipArchiveError.checksumMismatch(relativePath)
+                }
+                totalUncompressedSize = newTotal
+
+                let stagedURL = staging.appendingPathComponent(relativePath).standardizedFileURL
+                guard stagedURL.path.hasPrefix(staging.path + "/") else {
+                    continue
+                }
+
+                try fileManager.createDirectory(
+                    at: stagedURL.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try fileData.write(to: stagedURL, options: .atomic)
+                if stagedPathSet.insert(relativePath).inserted {
+                    stagedRelativePaths.append(relativePath)
+                }
             }
-            guard data.readLE(UInt32.self, at: cursor) == centralDirSignature else {
-                throw ZipArchiveError.invalidArchiveFormat
+
+            if stagedRelativePaths.isEmpty {
+                throw ZipArchiveError.emptyArchive
             }
 
-            let compressionMethod = data.readLE(UInt16.self, at: cursor + 10)
-            let expectedCRC = data.readLE(UInt32.self, at: cursor + 16)
-            let compressedSize = Int(data.readLE(UInt32.self, at: cursor + 20))
-            let uncompressedSize = Int(data.readLE(UInt32.self, at: cursor + 24))
-            let fileNameLength = Int(data.readLE(UInt16.self, at: cursor + 28))
-            let extraFieldLength = Int(data.readLE(UInt16.self, at: cursor + 30))
-            let commentLength = Int(data.readLE(UInt16.self, at: cursor + 32))
-            let localHeaderOffset = Int(data.readLE(UInt32.self, at: cursor + 42))
-
-            let nameStart = cursor + 46
-            let nameEnd = nameStart + fileNameLength
-            guard nameEnd <= centralDirOffset + centralDirSize else {
-                throw ZipArchiveError.invalidArchiveFormat
+            if !destinationExisted {
+                if fileManager.fileExists(atPath: destination.path) {
+                    try fileManager.removeItem(at: destination)
+                }
+                try fileManager.moveItem(at: staging, to: destination)
+                return stagedRelativePaths
+                    .map { destination.appendingPathComponent($0).standardizedFileURL }
+                    .sorted { $0.path < $1.path }
             }
 
-            let nameData = data.subdata(in: nameStart..<nameEnd)
-            let rawName = decodeFileName(nameData)
-
-            cursor = nameEnd + extraFieldLength + commentLength
-
-            guard let relativePath = sanitizedRelativePath(rawName) else {
-                continue
+            for relativePath in stagedRelativePaths {
+                let source = staging.appendingPathComponent(relativePath).standardizedFileURL
+                let target = destination.appendingPathComponent(relativePath).standardizedFileURL
+                guard target.path.hasPrefix(destination.path + "/") else { continue }
+                try fileManager.createDirectory(
+                    at: target.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                if fileManager.fileExists(atPath: target.path) {
+                    try fileManager.removeItem(at: target)
+                }
+                try fileManager.moveItem(at: source, to: target)
+                committedURLs.append(target)
             }
-
-            // Reject absurd or overflowing declared sizes before allocating or
-            // decoding anything based on untrusted archive headers.
-            guard uncompressedSize >= 0, uncompressedSize <= limits.maxEntryUncompressedSize else {
-                throw ZipArchiveError.entryTooLarge(relativePath)
+            try? fileManager.removeItem(at: staging)
+            return committedURLs.sorted { $0.path < $1.path }
+        } catch {
+            try? fileManager.removeItem(at: staging)
+            if !destinationExisted {
+                try? fileManager.removeItem(at: destination)
+            } else {
+                for url in committedURLs {
+                    try? fileManager.removeItem(at: url)
+                }
             }
-            guard compressedSize >= 0 else {
-                throw ZipArchiveError.invalidEntrySize(relativePath)
-            }
-            let (newTotal, overflow) = totalUncompressedSize.addingReportingOverflow(uncompressedSize)
-            guard !overflow, newTotal <= limits.maxTotalUncompressedSize else {
-                throw ZipArchiveError.entryTooLarge(relativePath)
-            }
-
-            let fileData = try extractEntryPayload(
-                from: data,
-                localHeaderOffset: localHeaderOffset,
-                compressionMethod: compressionMethod,
-                compressedSize: compressedSize,
-                uncompressedSize: uncompressedSize,
-                entryName: relativePath
-            )
-            guard fileData.count == uncompressedSize else {
-                throw ZipArchiveError.invalidEntrySize(relativePath)
-            }
-            guard crc32(fileData) == expectedCRC else {
-                throw ZipArchiveError.checksumMismatch(relativePath)
-            }
-            totalUncompressedSize = newTotal
-
-            let outputURL = canonicalDestination.appendingPathComponent(relativePath).standardizedFileURL
-            guard outputURL.path.hasPrefix(canonicalDestination.path + "/") else {
-                continue
-            }
-
-            try fileManager.createDirectory(
-                at: outputURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try fileData.write(to: outputURL, options: .atomic)
-            extractedURLs.append(outputURL)
+            throw error
         }
-
-        if extractedURLs.isEmpty {
-            throw ZipArchiveError.emptyArchive
-        }
-
-        return extractedURLs.sorted { $0.path < $1.path }
     }
 
     private static func findEndOfCentralDirectory(in data: Data) throws -> Int {
@@ -240,7 +286,7 @@ enum ZipArchiveExtractor {
         maxOutputSize: Int,
         entryName: String
     ) throws -> Data {
-        guard maxOutputSize > 0 else {
+        guard maxOutputSize >= 0 else {
             throw ZipArchiveError.invalidEntrySize(entryName)
         }
         let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
@@ -266,8 +312,8 @@ enum ZipArchiveExtractor {
                 let status = compression_stream_process(stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
                 let produced = inflateChunkSize - stream.pointee.dst_size
                 if produced > 0 {
-                    guard output.count <= maxOutputSize - produced else {
-                        throw ZipArchiveError.entryTooLarge(entryName)
+                    guard produced <= maxOutputSize - output.count else {
+                        throw ZipArchiveError.invalidEntrySize(entryName)
                     }
                     output.append(dstBuffer, count: produced)
                 }

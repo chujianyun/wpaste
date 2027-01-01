@@ -114,21 +114,32 @@ final class ShareViewController: NSViewController {
         var fileURLs: [URL] = []
         var plainTexts: [String] = []
 
+        var providerError: Error?
         for provider in providers {
-            if let url = try await loadStagedFile(
-                from: provider,
-                preferredTypes: [
-                    UTType.zip.identifier,
-                    UTType.fileURL.identifier,
-                    UTType.image.identifier
-                ],
-                stagingDirectory: stagingDir
-            ) {
-                fileURLs.append(url)
-                continue
+            do {
+                if let url = try await loadStagedFile(
+                    from: provider,
+                    preferredTypes: [
+                        UTType.zip.identifier,
+                        UTType.fileURL.identifier,
+                        UTType.image.identifier
+                    ],
+                    stagingDirectory: stagingDir
+                ) {
+                    fileURLs.append(url)
+                    continue
+                }
+            } catch {
+                // A failed file attachment must not discard usable plain text
+                // from the same share item.
+                providerError = error
             }
-            if let text = try await loadPlainText(from: provider) {
-                plainTexts.append(text)
+            do {
+                if let text = try await loadPlainText(from: provider) {
+                    plainTexts.append(text)
+                }
+            } catch {
+                providerError = providerError ?? error
             }
         }
 
@@ -139,6 +150,7 @@ final class ShareViewController: NSViewController {
         if !plainTexts.isEmpty {
             return formatter.formatPlainText(plainTexts.joined(separator: "\n\n"))
         }
+        if let providerError { throw providerError }
         throw ZipArchiveError.emptyArchive
     }
 

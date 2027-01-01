@@ -13,45 +13,57 @@ struct SharedImportStore {
     }
 
     func cleanup(olderThan cutoff: Date) throws {
-        var firstError: Error?
+        var failures: [Error] = []
         for directory in directories where fileManager.fileExists(atPath: directory.path) {
+            let entries: [URL]
             do {
-                let entries = try fileManager.contentsOfDirectory(
+                entries = try fileManager.contentsOfDirectory(
                     at: directory,
                     includingPropertiesForKeys: [.contentModificationDateKey, .creationDateKey],
                     options: []
                 )
-                for entry in entries {
-                    let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
-                    let date = values?.contentModificationDate ?? values?.creationDate ?? .distantFuture
-                    if date < cutoff {
+            } catch {
+                failures.append(error)
+                continue
+            }
+            for entry in entries {
+                let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
+                let date = values?.contentModificationDate ?? values?.creationDate ?? .distantFuture
+                if date < cutoff {
+                    do {
                         try fileManager.removeItem(at: entry)
+                    } catch {
+                        failures.append(error)
                     }
                 }
-            } catch {
-                firstError = firstError ?? error
             }
         }
-        if let firstError { throw firstError }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
     }
 
     func removeAll() throws {
-        var firstError: Error?
+        var failures: [Error] = []
         for directory in directories where fileManager.fileExists(atPath: directory.path) {
+            let entries: [URL]
             do {
-                let entries = try fileManager.contentsOfDirectory(
+                entries = try fileManager.contentsOfDirectory(
                     at: directory,
                     includingPropertiesForKeys: nil,
                     options: []
                 )
-                for entry in entries {
-                    try fileManager.removeItem(at: entry)
-                }
             } catch {
-                firstError = firstError ?? error
+                failures.append(error)
+                continue
+            }
+            for entry in entries {
+                do {
+                    try fileManager.removeItem(at: entry)
+                } catch {
+                    failures.append(error)
+                }
             }
         }
-        if let firstError { throw firstError }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
     }
 
     func existingBatchURLs() -> [URL] {

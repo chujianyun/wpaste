@@ -42,6 +42,30 @@ struct ImageFileStore {
         return fileManager.fileExists(atPath: url.path)
     }
 
+    /// Deletes image files not referenced by any remaining history record.
+    /// Every file is attempted even if another deletion fails.
+    func removeUnreferencedFiles(keeping relativePaths: Set<String>) throws {
+        let imagesDirectory = rootDirectory.appending(path: "Images", directoryHint: .isDirectory)
+        guard fileManager.fileExists(atPath: imagesDirectory.path) else { return }
+        let urls = try fileManager.contentsOfDirectory(
+            at: imagesDirectory,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: []
+        )
+        var failures: [Error] = []
+        for url in urls {
+            let relativePath = "Images/\(url.lastPathComponent)"
+            guard !relativePaths.contains(relativePath) else { continue }
+            if (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == false { continue }
+            do {
+                try fileManager.removeItem(at: url)
+            } catch {
+                failures.append(error)
+            }
+        }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
+    }
+
     private func validatedURL(for relativePath: String) throws -> URL {
         guard !relativePath.hasPrefix("/"), !relativePath.split(separator: "/").contains("..") else {
             throw ImageFileStoreError.invalidRelativePath

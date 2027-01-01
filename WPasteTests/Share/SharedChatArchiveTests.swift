@@ -247,6 +247,118 @@ struct SharedChatArchiveTests {
         }
     }
 
+    @Test func extractsEmptyDeflatedFile() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-empty-deflate-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        let zipURL = tempRoot.appendingPathComponent("empty-deflate.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "empty.txt", storedData: Data([0x03, 0x00]), uncompressedData: Data(), method: 8)
+        ], to: zipURL)
+
+        let output = tempRoot.appendingPathComponent("out")
+        let files = try ZipArchiveExtractor.extract(archiveURL: zipURL, to: output)
+
+        #expect(files.count == 1)
+        #expect(files[0].lastPathComponent == "empty.txt")
+        #expect(FileManager.default.fileExists(atPath: files[0].path))
+        #expect(try Data(contentsOf: files[0]).isEmpty)
+    }
+
+    @Test func failedExtractionCleansPartialFilesAndStagingDirectory() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-partial-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        let zipURL = tempRoot.appendingPathComponent("bad-second.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "first.txt", storedData: Data("ok".utf8), uncompressedData: Data("ok".utf8), method: 0),
+            RawZipEntry(name: "second.txt", storedData: Data("bad".utf8), uncompressedData: Data("bad".utf8), method: 0, crcOverride: 0xDEAD_BEEF)
+        ], to: zipURL)
+
+        let output = tempRoot.appendingPathComponent("out")
+        #expect(throws: ZipArchiveError.checksumMismatch("second.txt")) {
+            _ = try ZipArchiveExtractor.extract(archiveURL: zipURL, to: output)
+        }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempRoot.path)
+        #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
+    }
+
+    @Test func failedExtractionKeepsExistingDestinationUntouched() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-existing-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        let output = tempRoot.appendingPathComponent("out")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let existing = output.appendingPathComponent("existing.txt")
+        try Data("keep".utf8).write(to: existing)
+        let zipURL = tempRoot.appendingPathComponent("bad-second.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "first.txt", storedData: Data("ok".utf8), uncompressedData: Data("ok".utf8), method: 0),
+            RawZipEntry(name: "second.txt", storedData: Data("bad".utf8), uncompressedData: Data("bad".utf8), method: 0, crcOverride: 0xDEAD_BEEF)
+        ], to: zipURL)
+
+        #expect(throws: ZipArchiveError.checksumMismatch("second.txt")) {
+            _ = try ZipArchiveExtractor.extract(archiveURL: zipURL, to: output)
+        }
+        #expect(FileManager.default.fileExists(atPath: existing.path))
+        #expect(!FileManager.default.fileExists(atPath: output.appendingPathComponent("first.txt").path))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempRoot.path)
+        #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
+    }
+
+    @Test func failedFormatterImportCleansBatchDirectory() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-formatter-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        let importsRoot = tempRoot.appendingPathComponent("imports", isDirectory: true)
+        try FileManager.default.createDirectory(at: importsRoot, withIntermediateDirectories: true)
+        let zipURL = tempRoot.appendingPathComponent("bad-second.zip")
+        try writeRawZip(entries: [
+            RawZipEntry(name: "first.txt", storedData: Data("ok".utf8), uncompressedData: Data("ok".utf8), method: 0),
+            RawZipEntry(name: "second.txt", storedData: Data("bad".utf8), uncompressedData: Data("bad".utf8), method: 0, crcOverride: 0xDEAD_BEEF)
+        ], to: zipURL)
+
+        #expect(throws: ZipArchiveError.checksumMismatch("second.txt")) {
+            _ = try SharedChatArchiveFormatter().importArchive(at: zipURL, destinationRoot: importsRoot)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: importsRoot.path).isEmpty)
+    }
+
+    @Test func fuzzMalformedArchivesNeverCrashOrLeaveStagingDirectories() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wpaste-zip-fuzz-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        let validData = buildRawZip(entries: [
+            RawZipEntry(name: "chat.txt", storedData: Data("hello".utf8), uncompressedData: Data("hello".utf8), method: 0)
+        ])
+        var cases: [Data] = [Data(), Data([0x50, 0x4B, 0x05, 0x06]), validData]
+        for length in stride(from: 0, to: validData.count, by: max(1, validData.count / 12)) {
+            cases.append(validData.prefix(length))
+        }
+        var state: UInt64 = 0x9E37_79B9_7F4A_7C15
+        for _ in 0..<80 {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            let length = Int(state % 220)
+            var bytes = [UInt8]()
+            bytes.reserveCapacity(length)
+            for _ in 0..<length {
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                bytes.append(UInt8(truncatingIfNeeded: state >> 24))
+            }
+            cases.append(Data(bytes))
+        }
+        for (index, data) in cases.enumerated() {
+            let output = tempRoot.appendingPathComponent("case-\(index)")
+            _ = try? ZipArchiveExtractor.extract(data: data, to: output)
+        }
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: tempRoot.path)
+        #expect(!leftovers.contains(where: { $0.hasPrefix(".wpaste-zip-stage-") }))
+    }
+
     private func createZip(from directory: URL, to zipURL: URL) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
@@ -257,51 +369,75 @@ struct SharedChatArchiveTests {
         #expect(process.terminationStatus == 0)
     }
 
+    private struct RawZipEntry {
+        let name: String
+        let storedData: Data
+        let uncompressedData: Data
+        let method: UInt16
+        var crcOverride: UInt32? = nil
+        var declaredSizeOverride: UInt32? = nil
+    }
+
     private func writeStoredZip(
         entries: [(String, Data)],
         to url: URL,
         crcOverride: UInt32? = nil,
         declaredSizeOverride: UInt32? = nil
     ) throws {
+        let raw = entries.map {
+            RawZipEntry(
+                name: $0.0,
+                storedData: $0.1,
+                uncompressedData: $0.1,
+                method: 0,
+                crcOverride: crcOverride,
+                declaredSizeOverride: declaredSizeOverride
+            )
+        }
+        try writeRawZip(entries: raw, to: url)
+    }
+
+    private func writeRawZip(entries: [RawZipEntry], to url: URL) throws {
+        try buildRawZip(entries: entries).write(to: url)
+    }
+
+    private func buildRawZip(entries: [RawZipEntry]) -> Data {
         var archive = Data()
         var centralDirectory = Data()
         var offsets: [UInt32] = []
-
-        for (name, content) in entries {
-            let nameData = Data(name.utf8)
+        for entry in entries {
+            let nameData = Data(entry.name.utf8)
             offsets.append(UInt32(archive.count))
-            let crc = crcOverride ?? ZipArchiveExtractor.crc32(content)
-            let declaredSize = declaredSizeOverride ?? UInt32(content.count)
-            // Local file header
-            archive.appendLE(UInt32(0x04034b50))
-            archive.appendLE(UInt16(20)) // version
-            archive.appendLE(UInt16(0x0800)) // UTF-8 flag
-            archive.appendLE(UInt16(0)) // store
-            archive.appendLE(UInt16(0)) // mod time
-            archive.appendLE(UInt16(0)) // mod date
+            let crc = entry.crcOverride ?? ZipArchiveExtractor.crc32(entry.uncompressedData)
+            let declaredSize = entry.declaredSizeOverride ?? UInt32(entry.uncompressedData.count)
+            archive.appendLE(UInt32(0x0403_4B50))
+            archive.appendLE(UInt16(20))
+            archive.appendLE(UInt16(0x0800))
+            archive.appendLE(entry.method)
+            archive.appendLE(UInt16(0))
+            archive.appendLE(UInt16(0))
             archive.appendLE(crc)
-            archive.appendLE(UInt32(content.count))
+            archive.appendLE(UInt32(entry.storedData.count))
             archive.appendLE(declaredSize)
             archive.appendLE(UInt16(nameData.count))
-            archive.appendLE(UInt16(0)) // extra len
+            archive.appendLE(UInt16(0))
             archive.append(nameData)
-            archive.append(content)
+            archive.append(entry.storedData)
         }
-
         let cdOffset = UInt32(archive.count)
-        for (index, (name, content)) in entries.enumerated() {
-            let nameData = Data(name.utf8)
-            let crc = crcOverride ?? ZipArchiveExtractor.crc32(content)
-            let declaredSize = declaredSizeOverride ?? UInt32(content.count)
-            centralDirectory.appendLE(UInt32(0x02014b50))
+        for (index, entry) in entries.enumerated() {
+            let nameData = Data(entry.name.utf8)
+            let crc = entry.crcOverride ?? ZipArchiveExtractor.crc32(entry.uncompressedData)
+            let declaredSize = entry.declaredSizeOverride ?? UInt32(entry.uncompressedData.count)
+            centralDirectory.appendLE(UInt32(0x0201_4B50))
             centralDirectory.appendLE(UInt16(20))
             centralDirectory.appendLE(UInt16(20))
             centralDirectory.appendLE(UInt16(0x0800))
-            centralDirectory.appendLE(UInt16(0))
+            centralDirectory.appendLE(entry.method)
             centralDirectory.appendLE(UInt16(0))
             centralDirectory.appendLE(UInt16(0))
             centralDirectory.appendLE(crc)
-            centralDirectory.appendLE(UInt32(content.count))
+            centralDirectory.appendLE(UInt32(entry.storedData.count))
             centralDirectory.appendLE(declaredSize)
             centralDirectory.appendLE(UInt16(nameData.count))
             centralDirectory.appendLE(UInt16(0))
@@ -312,19 +448,16 @@ struct SharedChatArchiveTests {
             centralDirectory.appendLE(UInt32(offsets[index]))
             centralDirectory.append(nameData)
         }
-
         archive.append(centralDirectory)
-        // End of central directory
-        archive.appendLE(UInt32(0x06054b50))
+        archive.appendLE(UInt32(0x0605_4B50))
         archive.appendLE(UInt16(0))
         archive.appendLE(UInt16(0))
         archive.appendLE(UInt16(entries.count))
         archive.appendLE(UInt16(entries.count))
         archive.appendLE(UInt32(centralDirectory.count))
-        archive.appendLE(cdOffset)
+        archive.appendLE(UInt32(cdOffset))
         archive.appendLE(UInt16(0))
-
-        try archive.write(to: url)
+        return archive
     }
 }
 

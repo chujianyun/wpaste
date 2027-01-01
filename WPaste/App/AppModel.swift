@@ -27,8 +27,17 @@ final class AppModel {
     private let repositoryError: Error?
     private var pasteTarget: ApplicationTargeting?
     private var maintenanceTask: Task<Void, Never>?
+    private var startupTask: Task<Void, Never>?
     private var terminationObserver: NSObjectProtocol?
     @ObservationIgnored private var noticeDismissalTask: Task<Void, Never>?
+    @ObservationIgnored private var isReadyForPresentation = false
+    private var pendingNotice: String?
+    private var pendingNoticeDuration: Duration = .seconds(3)
+    private let startupDelay: Duration
+    private let monitoringEnabled: Bool
+    private let maintenanceEnabled: Bool
+    private let onboardingPresentationEnabled: Bool
+    private let terminationObservationEnabled: Bool
     private var hasStopped = false
 
     // Keep permission prompt state for the app session, across history selections.
@@ -58,13 +67,19 @@ final class AppModel {
         startsMonitoring: Bool? = nil,
         runsMaintenance: Bool? = nil,
         presentsOnboarding: Bool? = nil,
-        observesTermination: Bool? = nil
+        observesTermination: Bool? = nil,
+        startupDelay: Duration? = nil
     ) {
         let isTestHost = AppRuntimeEnvironment.isRunningTests
         let effectiveMonitoring = startsMonitoring ?? !isTestHost
         let effectiveMaintenance = runsMaintenance ?? !isTestHost
         let effectiveOnboarding = presentsOnboarding ?? !isTestHost
         let effectiveTermination = observesTermination ?? !isTestHost
+        self.monitoringEnabled = effectiveMonitoring
+        self.maintenanceEnabled = effectiveMaintenance
+        self.onboardingPresentationEnabled = effectiveOnboarding
+        self.terminationObservationEnabled = effectiveTermination
+        self.startupDelay = startupDelay ?? (isTestHost ? .zero : .milliseconds(180))
 
         let defaultStore: PreferencesStore
         if isTestHost {
@@ -151,26 +166,12 @@ final class AppModel {
             )
         }
         if let loadError {
-            self.userNotice = "无法打开历史数据库：\(loadError.localizedDescription)"
+            let message = "无法打开历史数据库：\(loadError.localizedDescription)"
+            self.userNotice = message
+            self.pendingNotice = message
+            self.pendingNoticeDuration = .seconds(5)
         }
 
-        if effectiveMonitoring {
-            monitor?.start()
-        }
-        if effectiveMaintenance {
-            startMaintenance()
-        }
-        if effectiveOnboarding {
-            // Present after the SwiftUI scene graph has finished launching;
-            // creating an NSHostingController synchronously during AppModel
-            // initialization triggers an AttributeGraph precondition failure
-            // on newer macOS versions.
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(120))
-                guard let self, !self.hasStopped else { return }
-                self.onboardingWindow.showIfNeeded()
-            }
-        }
         for (action, shortcut) in self.shortcutPersistence.load() {
             _ = self.shortcutManager.update(action, to: shortcut)
         }
@@ -183,16 +184,56 @@ final class AppModel {
         if effectiveTermination {
             installTerminationObserver()
         }
+        let delay = self.startupDelay
+        startupTask = Task { @MainActor [weak self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            guard let self, !self.hasStopped else { return }
+            self.finishStartup()
+        }
+    }
+
+    /// Runs startup work only after the SwiftUI scene graph has had time to
+    /// finish launching. Creating NSHostingController/HUD views synchronously
+    /// from AppModel.init triggers an AttributeGraph precondition failure.
+    private func finishStartup() {
+        guard !hasStopped else { return }
+        isReadyForPresentation = true
+        if monitoringEnabled { monitor?.start() }
+        if let pendingNotice {
+            let message = pendingNotice
+            let duration = pendingNoticeDuration
+            self.pendingNotice = nil
+            presentNotice(message, duration: duration)
+        } else if let existing = userNotice {
+            presentNotice(existing, duration: .seconds(4))
+        }
+        if maintenanceEnabled { startMaintenance() }
+        if onboardingPresentationEnabled { onboardingWindow.showIfNeeded() }
     }
 
     func start() {
-        hasStopped = false
-        monitor?.start()
+        if hasStopped || !isReadyForPresentation {
+            hasStopped = false
+            if terminationObservationEnabled, terminationObserver == nil { installTerminationObserver() }
+            startupTask?.cancel()
+            let delay = startupDelay
+            startupTask = Task { @MainActor [weak self] in
+                if delay > .zero { try? await Task.sleep(for: delay) }
+                guard let self, !self.hasStopped else { return }
+                self.finishStartup()
+            }
+        } else {
+            monitor?.start()
+        }
     }
 
     func stop() {
         guard !hasStopped else { return }
         hasStopped = true
+        isReadyForPresentation = false
+        pendingNotice = nil
+        startupTask?.cancel()
+        startupTask = nil
         monitor?.stop()
         maintenanceTask?.cancel()
         maintenanceTask = nil
@@ -227,18 +268,48 @@ final class AppModel {
     }
 
     func clearHistory() {
+        var failures: [String] = []
         do {
             try repository?.clear()
         } catch {
-            showNotice("历史删除失败：\(error.localizedDescription)")
-            return
+            failures.append("历史记录或图片：\(error.localizedDescription)")
+        }
+        do {
+            try repository?.removeOrphanImages()
+        } catch {
+            failures.append("残留图片：\(error.localizedDescription)")
         }
         do {
             try sharedImportStore.removeAll()
-            try PastedImageExportStore(directory: pastedImageExportDirectory).removeAll()
         } catch {
-            showNotice("分享附件清理失败：\(error.localizedDescription)")
+            failures.append("分享附件：\(error.localizedDescription)")
         }
+        do {
+            try PastedImageExportStore(directory: pastedImageExportDirectory)
+                .removeAll(preserving: clipboardProtectedExportFileNames())
+        } catch {
+            failures.append("临时导出：\(error.localizedDescription)")
+        }
+        if !failures.isEmpty {
+            showNotice("清空历史部分失败：" + failures.joined(separator: "；"), duration: .seconds(4))
+        }
+    }
+
+    /// Export files currently referenced by the system pasteboard stay alive
+    /// until the clipboard moves on, so clearing history does not leave a
+    /// dangling file URL in the active clipboard.
+    private func clipboardProtectedExportFileNames() -> Set<String> {
+        let pasteboard = NSPasteboard.general
+        let urls = (pasteboard.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL]) ?? []
+        let root = pastedImageExportDirectory.standardizedFileURL
+        return Set(urls.compactMap { url -> String? in
+            let standardized = url.standardizedFileURL
+            guard standardized.deletingLastPathComponent().path == root.path else { return nil }
+            return standardized.lastPathComponent
+        })
     }
 
     func clearPreviewCache() {
@@ -323,7 +394,8 @@ final class AppModel {
                 onClose: { self?.overlay.hide() },
                 onOpenSettings: { self?.showSettings() },
                 onCopyOnly: { item in self?.copy(item) },
-                onOpenFeedback: { self?.showFeedback() }
+                onOpenFeedback: { self?.showFeedback() },
+                onModalPresentationChange: { presented in self?.overlay.setModalPresented(presented) }
             )
         }
     }
@@ -416,6 +488,15 @@ final class AppModel {
 
     private func showNotice(_ message: String, duration: Duration = .seconds(3)) {
         userNotice = message
+        guard isReadyForPresentation else {
+            pendingNotice = message
+            pendingNoticeDuration = duration
+            return
+        }
+        presentNotice(message, duration: duration)
+    }
+
+    private func presentNotice(_ message: String, duration: Duration) {
         overlay.showToast(message, duration: duration)
         noticeDismissalTask?.cancel()
         noticeDismissalTask = Task { @MainActor [weak self] in
@@ -430,6 +511,7 @@ final class AppModel {
     private func clearNotice() {
         noticeDismissalTask?.cancel()
         noticeDismissalTask = nil
+        pendingNotice = nil
         userNotice = nil
         overlay.hideToast()
     }
@@ -446,18 +528,32 @@ final class AppModel {
     }
 
     private func runMaintenanceNow() {
+        var failures: [String] = []
         do {
             _ = try repository?.cleanExpired(retention: settings.retention)
         } catch {
-            showNotice("清理过期历史失败：\(error.localizedDescription)")
+            failures.append("过期历史：\(error.localizedDescription)")
+        }
+        do {
+            try repository?.removeOrphanImages()
+        } catch {
+            failures.append("残留图片：\(error.localizedDescription)")
         }
         do {
             if let interval = settings.retention.duration {
                 try sharedImportStore.cleanup(olderThan: Date().addingTimeInterval(-interval))
             }
-            try PastedImageExportStore(directory: pastedImageExportDirectory).cleanup(olderThan: 24 * 3_600)
         } catch {
-            showNotice("清理过期附件失败：\(error.localizedDescription)")
+            failures.append("分享附件：\(error.localizedDescription)")
+        }
+        do {
+            try PastedImageExportStore(directory: pastedImageExportDirectory)
+                .cleanup(olderThan: 24 * 3_600, preserving: clipboardProtectedExportFileNames())
+        } catch {
+            failures.append("临时导出：\(error.localizedDescription)")
+        }
+        if !failures.isEmpty {
+            showNotice("维护清理部分失败：" + failures.joined(separator: "；"), duration: .seconds(4))
         }
     }
 }

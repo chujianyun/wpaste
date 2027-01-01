@@ -67,6 +67,11 @@ final class ShortcutManager {
         if let conflict = shortcuts.first(where: { $0.key != action && $0.value == shortcut })?.key {
             return .internalConflict(conflict)
         }
+        // Re-recording the current shortcut is a no-op; attempting to register
+        // the same Carbon hotkey twice would fail with eventHotKeyExistsErr.
+        if shortcuts[action] == shortcut {
+            return .success
+        }
         if action.requiresGlobalRegistration {
             guard registrar.register(shortcut, action: action) else { return .registrationFailed }
             if let old = shortcuts[action] { registrar.unregister(old) }

@@ -52,8 +52,12 @@ struct Shortcut: Codable, Hashable, Sendable {
 
     var eventModifiers: EventModifiers { modifiers.eventModifiers }
 
-    var isModifierOnly: Bool {
+    static func isModifierKeyCode(_ keyCode: UInt32) -> Bool {
         [55, 56, 57, 58, 59, 60, 61, 62, 63].contains(keyCode)
+    }
+
+    var isModifierOnly: Bool {
+        Self.isModifierKeyCode(keyCode)
     }
 }
 

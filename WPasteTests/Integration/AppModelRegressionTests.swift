@@ -80,7 +80,7 @@ struct AppModelRegressionTests {
         model.handleWillTerminate()
     }
 
-    @Test func maintenanceCleansExpiredSharedImportsAndOldExports() throws {
+    @Test func maintenanceCleansExpiredSharedImportsAndOldExports() async throws {
         let root = TestIsolation.makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let sharedDirectory = root.appending(path: "SharedImports", directoryHint: .isDirectory)
@@ -116,11 +116,125 @@ struct AppModelRegressionTests {
             runsMaintenance: true
         )
         defer { model.stop() }
+        try await Task.sleep(for: .milliseconds(120))
 
         #expect(!FileManager.default.fileExists(atPath: oldBatch.path))
         #expect(FileManager.default.fileExists(atPath: newBatch.path))
         #expect(!FileManager.default.fileExists(atPath: oldExport.path))
         #expect(FileManager.default.fileExists(atPath: newExport.path))
+    }
+
+    @Test func startupMaintenancePermissionFailureIsSurfacedWithoutCrash() async throws {
+        let root = TestIsolation.makeTempDirectory()
+        let sharedDirectory = root.appending(path: "SharedImports", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: sharedDirectory, withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: sharedDirectory.appending(path: "old.txt"))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: sharedDirectory.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: sharedDirectory.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let repository = try HistoryRepository.inMemory(imageFileStore: ImageFileStore(rootDirectory: root))
+        let model = try TestIsolation.makeAppModel(
+            settings: .default,
+            repository: repository,
+            root: root,
+            sharedImportStore: SharedImportStore(directories: [sharedDirectory]),
+            pastedImageExportDirectory: root.appending(path: "PastedImages", directoryHint: .isDirectory),
+            runsMaintenance: true,
+            startupDelay: .milliseconds(10)
+        )
+        defer { model.stop() }
+
+        try await Task.sleep(for: .milliseconds(220))
+
+        #expect(model.userNotice?.contains("维护清理部分失败") == true)
+        #expect(model.userNotice?.contains("分享附件") == true)
+    }
+
+    @Test func clearHistoryImageDeletionFailureStillCleansOtherTargetsAndOrphanRecovery() throws {
+        let root = TestIsolation.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ImageFileStore(rootDirectory: root)
+        let repository = try HistoryRepository.inMemory(imageFileStore: store)
+        let imageData = Data([0x89, 0x50, 0x4E, 0x47])
+        let item = try repository.upsert(
+            candidate: ParsedClipboard(
+                payload: .image(.init(width: 2, height: 2, relativePath: "")),
+                source: source,
+                imageData: imageData
+            ),
+            fingerprint: "image-fail-clean"
+        )
+        guard case let .image(metadata) = item.payload else {
+            Issue.record("Expected image payload")
+            return
+        }
+        let imageFile = root.appending(path: metadata.relativePath)
+        #expect(FileManager.default.fileExists(atPath: imageFile.path))
+        let imagesDirectory = root.appending(path: "Images", directoryHint: .isDirectory)
+        let sharedDirectory = root.appending(path: "SharedImports", directoryHint: .isDirectory)
+        let batch = sharedDirectory.appending(path: "batch", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: batch, withIntermediateDirectories: true)
+        try Data("chat".utf8).write(to: batch.appending(path: "chat.txt"))
+        let exportDirectory = root.appending(path: "PastedImages", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+        try Data("png".utf8).write(to: exportDirectory.appending(path: "export.png"))
+        let model = try TestIsolation.makeAppModel(
+            repository: repository,
+            root: root,
+            sharedImportStore: SharedImportStore(directories: [sharedDirectory]),
+            pastedImageExportDirectory: exportDirectory
+        )
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: imagesDirectory.path)
+            model.stop()
+        }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: imagesDirectory.path)
+        model.clearHistory()
+
+        #expect(try repository.items().isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: sharedDirectory.path).isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exportDirectory.path).isEmpty)
+        #expect(model.userNotice?.contains("清空历史部分失败") == true)
+        #expect(FileManager.default.fileExists(atPath: imageFile.path))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: imagesDirectory.path)
+        try repository.removeOrphanImages()
+        #expect(!FileManager.default.fileExists(atPath: imageFile.path))
+    }
+
+    @Test func overlayToastWrapsLongMessageWithoutTruncation() throws {
+        let controller = OverlayWindowController()
+        defer { controller.hideToast() }
+        let longMessage = String(
+            repeating: "无法打开历史数据库：SwiftData 存储初始化失败，请检查磁盘权限与数据库文件完整性；详细原因：The file couldn’t be opened because you don’t have permission to view it，路径位于本机 Application Support 目录。",
+            count: 3
+        )
+        controller.showToast(longMessage, duration: .seconds(30))
+
+        let window = try #require(controller.toastWindowForTesting)
+        #expect(window.frame.height > 60)
+        #expect(window.frame.width <= 760)
+        let label = try #require(window.contentView?.subviews.compactMap { $0 as? NSTextField }.first)
+        #expect(label.stringValue == longMessage)
+        #expect(label.maximumNumberOfLines == 0)
+        #expect(label.lineBreakMode == .byWordWrapping)
+        #expect(window.frame.height > 60)
+        let layout = OverlayWindowController.toastLayout(for: longMessage, maxWidth: 760)
+        #expect(layout.size.height > 60)
+
+        let mediumMessage = "维护清理部分失败：分享附件：1 项清理失败（The file “SharedImports” couldn’t be opened because you don’t have permission to view it.）"
+        controller.showToast(mediumMessage, duration: .seconds(30))
+        let mediumWindow = try #require(controller.toastWindowForTesting)
+        let mediumLabel = try #require(mediumWindow.contentView?.subviews.compactMap { $0 as? NSTextField }.first)
+        let fitting = mediumLabel.sizeThatFits(NSSize(width: mediumLabel.frame.width, height: CGFloat.greatestFiniteMagnitude))
+        let contentBounds = try #require(mediumWindow.contentView?.bounds)
+        #expect(fitting.height <= mediumLabel.frame.height + 1)
+        #expect(abs(mediumLabel.frame.width - (contentBounds.width - 44)) < 1)
+        #expect(abs(mediumLabel.frame.height - (contentBounds.height - 24)) < 1)
+        #expect(mediumLabel.stringValue == mediumMessage)
     }
 
     @Test func clearHistoryAlsoCleansSharedImportsAndExports() throws {
