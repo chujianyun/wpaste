@@ -463,6 +463,39 @@ struct AppModelRegressionTests {
         #expect(!FileManager.default.fileExists(atPath: oldBatch.path))
     }
 
+    @Test func canceledMaintenanceTaskDoesNotRunCleanupAfterStop() async throws {
+        let root = TestIsolation.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedDirectory = root.appending(path: "SharedImports", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: sharedDirectory, withIntermediateDirectories: true)
+        var settings = AppSettings.default
+        settings.retention = .oneDay
+        let model = try TestIsolation.makeAppModel(
+            settings: settings,
+            repository: try HistoryRepository.inMemory(imageFileStore: ImageFileStore(rootDirectory: root)),
+            root: root,
+            sharedImportStore: SharedImportStore(directories: [sharedDirectory]),
+            runsMaintenance: true,
+            startupDelay: .zero
+        )
+        defer { model.stop() }
+        try await Task.sleep(for: .milliseconds(120))
+
+        let batch = sharedDirectory.appending(path: "post-ready", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: batch, withIntermediateDirectories: true)
+        try Data("chat".utf8).write(to: batch.appending(path: "chat.txt"))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+            ofItemAtPath: batch.path
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(FileManager.default.fileExists(atPath: batch.path))
+
+        model.stop()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(FileManager.default.fileExists(atPath: batch.path))
+    }
+
     @Test func clearHistoryPreservesInjectedProtectedExports() throws {
         let root = TestIsolation.makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
