@@ -5,6 +5,11 @@ enum ImageFileStoreError: Error, Equatable {
 }
 
 struct ImageFileStore {
+    static func defaultRootDirectory() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "WPaste", directoryHint: .isDirectory)
+    }
+
     private let rootDirectory: URL
     private let fileManager: FileManager
 

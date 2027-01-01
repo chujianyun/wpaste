@@ -133,7 +133,8 @@ final class ShareViewController: NSViewController {
         }
 
         if !fileURLs.isEmpty {
-            return try formatter.importFileURLs(fileURLs, destinationRoot: destinationRoot)
+            let fileResult = try formatter.importFileURLs(fileURLs, destinationRoot: destinationRoot)
+            return formatter.merging(plainTexts: plainTexts, into: fileResult)
         }
         if !plainTexts.isEmpty {
             return formatter.formatPlainText(plainTexts.joined(separator: "\n\n"))
@@ -215,15 +216,9 @@ final class ShareViewController: NSViewController {
     }
 
     private func importRootDirectory() throws -> URL {
-        let appSupport = try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-        return appSupport
-            .appendingPathComponent("WPaste", isDirectory: true)
-            .appendingPathComponent("SharedImports", isDirectory: true)
+        let directory = SharedImportLocations.currentImportsDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
     }
 
     private func showSuccess(_ summary: String) {

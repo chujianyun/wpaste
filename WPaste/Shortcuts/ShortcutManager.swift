@@ -8,15 +8,22 @@ protocol ShortcutRegistering: AnyObject {
     func unregister(_ shortcut: Shortcut)
 }
 
+/// Used while running the unit-test host so tests never touch global hotkeys.
+@MainActor
+final class InactiveShortcutRegistrar: ShortcutRegistering {
+    func register(_ shortcut: Shortcut, action: ShortcutAction) -> Bool { true }
+    func unregister(_ shortcut: Shortcut) {}
+}
+
 @MainActor
 @Observable
 final class ShortcutManager {
-    static let defaultShortcuts: [ShortcutAction: Shortcut] = [
+    nonisolated static let defaultShortcuts: [ShortcutAction: Shortcut] = [
         .showHistory: .init(keyCode: 9, modifiers: [.command, .shift]),
         .nextPinboard: .init(keyCode: 124, modifiers: [.command]),
         .previousPinboard: .init(keyCode: 123, modifiers: [.command]),
         .quickPaste: .init(keyCode: 18, modifiers: [.command]),
-        .plainTextMode: .init(keyCode: 56, modifiers: [.shift])
+        .plainTextMode: .init(keyCode: 9, modifiers: [.command, .option])
     ]
 
     private(set) var shortcuts: [ShortcutAction: Shortcut]
@@ -46,7 +53,17 @@ final class ShortcutManager {
         }
     }
 
+    func shortcut(for action: ShortcutAction) -> Shortcut? {
+        shortcuts[action]
+    }
+
     func update(_ action: ShortcutAction, to shortcut: Shortcut) -> ShortcutUpdateResult {
+        if shortcut.modifiers.isEmpty || shortcut.isModifierOnly {
+            return .invalidShortcut
+        }
+        if action == .quickPaste, ShortcutKeyMap.digitValue(for: shortcut.keyCode) == nil {
+            return .invalidShortcut
+        }
         if let conflict = shortcuts.first(where: { $0.key != action && $0.value == shortcut })?.key {
             return .internalConflict(conflict)
         }

@@ -5,7 +5,7 @@ import Testing
 struct OverlayPlacementTests {
     @Test @MainActor func repeatedHistoryShortcutTogglesWindowVisibility() throws {
         let notificationCenter = NotificationCenter()
-        let model = AppModel(settings: .default, shortcutManager: ShortcutManager(notificationCenter: notificationCenter))
+        let model = try TestIsolation.makeAppModel(shortcutManager: ShortcutManager(notificationCenter: notificationCenter))
         defer { model.stop() }
         let existingWindows = Set(NSApp.windows.map(ObjectIdentifier.init))
         let actionID = UInt32(try #require(ShortcutAction.allCases.firstIndex(of: .showHistory))) + 1

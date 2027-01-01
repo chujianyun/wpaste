@@ -12,61 +12,207 @@ final class AppModel {
     private(set) var monitor: ClipboardMonitor?
     private let overlay = OverlayWindowController()
     private let shortcutManager: ShortcutManager
-    private let shortcutPersistence = ShortcutPersistence()
+    private let shortcutPersistence: ShortcutPersistence
     private let frontmostApplication = FrontmostApplicationClient()
-    private let settingsPersistence = SettingsPersistence()
-    private let loginItem = LoginItemClient()
-    private let linkPreviewService = LinkPreviewService()
-    private let onboardingWindow = OnboardingWindowController()
+    private let settingsPersistence: SettingsPersistence
+    private let loginItem: LoginItemControlling
+    private let linkPreviewService: LinkPreviewService
+    private let onboardingWindow: OnboardingWindowController
     private let settingsWindow = SettingsWindowController()
     private let feedbackWindow = FeedbackWindowController()
+    private let sharedImportStore: SharedImportStore
+    private let pastedImageExportDirectory: URL
+    private let pasteboardWriter: PasteboardWriting
+    private let accessibility: AccessibilityControlling
+    private let repositoryError: Error?
     private var pasteTarget: ApplicationTargeting?
     private var maintenanceTask: Task<Void, Never>?
+    private var terminationObserver: NSObjectProtocol?
+    @ObservationIgnored private var noticeDismissalTask: Task<Void, Never>?
+    private var hasStopped = false
+
     // Keep permission prompt state for the app session, across history selections.
     @ObservationIgnored private lazy var pasteCoordinator = PasteCoordinator(
-        pasteboard: SystemPasteboardWriter(),
-        accessibility: SystemAccessibilityClient(),
+        pasteboard: pasteboardWriter,
+        accessibility: accessibility,
         closeOverlay: { [weak self] in self?.overlay.hide() },
-        suppressWrite: { [weak self] fingerprint, date in
-            self?.monitor?.suppressNextWrite(fingerprint: fingerprint, until: date)
+        suppressWrite: { [weak self] fingerprints, date in
+            self?.monitor?.suppressNextWrite(fingerprints: fingerprints, until: date)
         }
     )
 
-    init(settings: AppSettings? = nil, shortcutManager: ShortcutManager = ShortcutManager()) {
-        self.shortcutManager = shortcutManager
-        self.settings = settings ?? SettingsPersistence().load()
-        repository = try? HistoryRepository()
-        monitor = nil
+    init(
+        settings: AppSettings? = nil,
+        shortcutManager: ShortcutManager? = nil,
+        repository: HistoryRepository? = nil,
+        repositoryProvider: (() throws -> HistoryRepository)? = nil,
+        settingsPersistence: SettingsPersistence? = nil,
+        shortcutPersistence: ShortcutPersistence? = nil,
+        onboardingStateStore: OnboardingStateStore? = nil,
+        loginItem: LoginItemControlling? = nil,
+        linkPreviewService: LinkPreviewService? = nil,
+        sharedImportStore: SharedImportStore? = nil,
+        pastedImageExportDirectory: URL? = nil,
+        pasteboardWriter: PasteboardWriting? = nil,
+        accessibility: AccessibilityControlling? = nil,
+        startsMonitoring: Bool? = nil,
+        runsMaintenance: Bool? = nil,
+        presentsOnboarding: Bool? = nil,
+        observesTermination: Bool? = nil
+    ) {
+        let isTestHost = AppRuntimeEnvironment.isRunningTests
+        let effectiveMonitoring = startsMonitoring ?? !isTestHost
+        let effectiveMaintenance = runsMaintenance ?? !isTestHost
+        let effectiveOnboarding = presentsOnboarding ?? !isTestHost
+        let effectiveTermination = observesTermination ?? !isTestHost
+
+        let defaultStore: PreferencesStore
+        if isTestHost {
+            defaultStore = InMemoryPreferences()
+        } else if let storageRoot = AppRuntimeEnvironment.storageRootOverride {
+            defaultStore = FilePreferencesStore(url: storageRoot.appending(path: "Preferences.plist"))
+        } else {
+            defaultStore = UserDefaults.standard
+        }
+        let persistence = settingsPersistence ?? SettingsPersistence(defaults: defaultStore)
+        self.settingsPersistence = persistence
+        self.settings = settings ?? persistence.load()
+        self.shortcutPersistence = shortcutPersistence ?? ShortcutPersistence(defaults: defaultStore)
+
+        if let shortcutManager {
+            self.shortcutManager = shortcutManager
+        } else if isTestHost {
+            self.shortcutManager = ShortcutManager(registrar: InactiveShortcutRegistrar(), notificationCenter: NotificationCenter())
+        } else {
+            self.shortcutManager = ShortcutManager()
+        }
+        self.loginItem = loginItem ?? (isTestHost ? InactiveLoginItem() : LoginItemClient())
+        self.linkPreviewService = linkPreviewService ?? LinkPreviewService()
+        let onboardingStore = onboardingStateStore ?? OnboardingStateStore(defaults: defaultStore)
+        self.onboardingWindow = OnboardingWindowController(stateStore: onboardingStore)
+
+        let testRoot: URL? = isTestHost
+            ? FileManager.default.temporaryDirectory.appending(path: "WPasteTestHost-\(UUID().uuidString)", directoryHint: .isDirectory)
+            : nil
+        let exportDirectory = pastedImageExportDirectory
+            ?? testRoot?.appending(path: "PastedImages", directoryHint: .isDirectory)
+            ?? AppRuntimeEnvironment.storageRootOverride?.appending(path: "PastedImages", directoryHint: .isDirectory)
+            ?? PastedImageExportStore.defaultDirectory
+        self.pastedImageExportDirectory = exportDirectory
+        self.pasteboardWriter = pasteboardWriter ?? SystemPasteboardWriter(imageExportDirectory: exportDirectory)
+        self.accessibility = accessibility ?? SystemAccessibilityClient()
+
+        if let sharedImportStore {
+            self.sharedImportStore = sharedImportStore
+        } else if let testRoot {
+            self.sharedImportStore = SharedImportStore(directories: [testRoot.appending(path: "SharedImports", directoryHint: .isDirectory)])
+        } else if let storageRoot = AppRuntimeEnvironment.storageRootOverride {
+            self.sharedImportStore = SharedImportStore(directories: [
+                storageRoot.appendingPathComponent("Library/Containers/\(SharedImportLocations.shareExtensionBundleIdentifier)/Data/Library/Application Support/WPaste/SharedImports", isDirectory: true),
+                storageRoot.appendingPathComponent("Library/Application Support/WPaste/SharedImports", isDirectory: true)
+            ])
+        } else {
+            self.sharedImportStore = SharedImportStore(directories: SharedImportLocations.managedImportDirectories())
+        }
+
+        var loadedRepository: HistoryRepository?
+        var loadError: Error?
         if let repository {
-            monitor = ClipboardMonitor(
+            loadedRepository = repository
+        } else {
+            do {
+                if let repositoryProvider {
+                    loadedRepository = try repositoryProvider()
+                } else if isTestHost {
+                    let root = testRoot ?? FileManager.default.temporaryDirectory.appending(path: "WPasteTestHost-\(UUID().uuidString)", directoryHint: .isDirectory)
+                    loadedRepository = try HistoryRepository.inMemory(imageFileStore: ImageFileStore(rootDirectory: root))
+                } else {
+                    loadedRepository = try HistoryRepository()
+                }
+            } catch {
+                loadError = error
+            }
+        }
+        self.repository = loadedRepository
+        self.repositoryError = loadError
+        self.monitor = nil
+        self.userNotice = nil
+
+        if let loadedRepository {
+            let errorHandler: (Error) -> Void = { [weak self] error in
+                self?.showNotice("剪贴板记录失败：\(error.localizedDescription)")
+            }
+            self.monitor = ClipboardMonitor(
                 pasteboard: SystemPasteboardClient(),
-                repository: repository,
-                settings: { [weak self] in self?.settings ?? .default }
+                repository: loadedRepository,
+                settings: { [weak self] in self?.settings ?? .default },
+                sourceTracker: isTestHost ? nil : WorkspaceClipboardSourceTracker(),
+                errorHandler: errorHandler
             )
         }
-        monitor?.start()
-        startMaintenance()
-        onboardingWindow.showIfNeeded()
-        for (action, shortcut) in shortcutPersistence.load() {
-            _ = shortcutManager.update(action, to: shortcut)
+        if let loadError {
+            self.userNotice = "无法打开历史数据库：\(loadError.localizedDescription)"
         }
-        shortcutManager.onAction = { [weak self] action in
+
+        if effectiveMonitoring {
+            monitor?.start()
+        }
+        if effectiveMaintenance {
+            startMaintenance()
+        }
+        if effectiveOnboarding {
+            // Present after the SwiftUI scene graph has finished launching;
+            // creating an NSHostingController synchronously during AppModel
+            // initialization triggers an AttributeGraph precondition failure
+            // on newer macOS versions.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(120))
+                guard let self, !self.hasStopped else { return }
+                self.onboardingWindow.showIfNeeded()
+            }
+        }
+        for (action, shortcut) in self.shortcutPersistence.load() {
+            _ = self.shortcutManager.update(action, to: shortcut)
+        }
+        self.shortcutManager.onAction = { [weak self] action in
             switch action {
             case .showHistory: self?.showHistory()
             default: break
             }
         }
+        if effectiveTermination {
+            installTerminationObserver()
+        }
     }
 
     func start() {
+        hasStopped = false
         monitor?.start()
     }
 
     func stop() {
+        guard !hasStopped else { return }
+        hasStopped = true
         monitor?.stop()
         maintenanceTask?.cancel()
         maintenanceTask = nil
+        noticeDismissalTask?.cancel()
+        noticeDismissalTask = nil
+        if let terminationObserver {
+            NotificationCenter.default.removeObserver(terminationObserver)
+            self.terminationObserver = nil
+        }
         if settings.clearHistoryOnQuit { clearHistory() }
+        overlay.hide()
+        overlay.hideToast()
+    }
+
+    /// Called from the menu bar toggle and directly persisted so pausing
+    /// recording takes effect across launches even before Settings is opened.
+    func setRecordingPaused(_ paused: Bool) {
+        guard settings.recordingPaused != paused else { return }
+        settings.recordingPaused = paused
+        persistSettings()
     }
 
     func persistSettings() {
@@ -76,33 +222,59 @@ final class AppModel {
                 try loginItem.setEnabled(settings.launchAtLogin)
             }
         } catch {
-            userNotice = "设置保存失败：\(error.localizedDescription)"
+            showNotice("设置保存失败：\(error.localizedDescription)")
         }
     }
 
     func clearHistory() {
-        do { try repository?.clear() } catch { userNotice = "历史删除失败：\(error.localizedDescription)" }
+        do {
+            try repository?.clear()
+        } catch {
+            showNotice("历史删除失败：\(error.localizedDescription)")
+            return
+        }
+        do {
+            try sharedImportStore.removeAll()
+            try PastedImageExportStore(directory: pastedImageExportDirectory).removeAll()
+        } catch {
+            showNotice("分享附件清理失败：\(error.localizedDescription)")
+        }
     }
 
     func clearPreviewCache() {
         linkPreviewService.clearCache()
-        userNotice = "预览缓存已清理"
+        showNotice("预览缓存已清理")
     }
 
     func resetShortcuts() {
         shortcutManager.resetDefaults()
-        try? shortcutPersistence.save(shortcutManager.shortcuts)
+        do {
+            try shortcutPersistence.save(shortcutManager.shortcuts)
+            clearNotice()
+        } catch {
+            showNotice("快捷键保存失败：\(error.localizedDescription)")
+        }
     }
 
     func updateShortcut(_ action: ShortcutAction, to shortcut: Shortcut) {
         switch shortcutManager.update(action, to: shortcut) {
         case .success:
-            try? shortcutPersistence.save(shortcutManager.shortcuts)
-            userNotice = nil
+            do {
+                try shortcutPersistence.save(shortcutManager.shortcuts)
+                clearNotice()
+            } catch {
+                showNotice("快捷键保存失败：\(error.localizedDescription)")
+            }
         case let .internalConflict(conflict):
-            userNotice = "快捷键与 \(conflict.rawValue) 冲突"
+            showNotice("快捷键与 \(conflict.rawValue) 冲突")
         case .registrationFailed:
-            userNotice = "系统无法注册该快捷键，已保留原设置"
+            showNotice("系统无法注册该快捷键，已保留原设置")
+        case .invalidShortcut:
+            if action == .quickPaste {
+                showNotice("快速粘贴快捷键需使用 1–9 数字键")
+            } else {
+                showNotice("快捷键需包含修饰键和普通按键")
+            }
         }
     }
 
@@ -113,20 +285,16 @@ final class AppModel {
         if shortcut.modifiers.contains(.option) { result += "⌥" }
         if shortcut.modifiers.contains(.shift) { result += "⇧" }
         if shortcut.modifiers.contains(.command) { result += "⌘" }
-        result += keyName(shortcut.keyCode)
+        if action == .quickPaste {
+            result += "1…9"
+        } else {
+            result += ShortcutKeyMap.displayName(for: shortcut.keyCode)
+        }
         return result
     }
 
-    private func keyName(_ keyCode: UInt32) -> String {
-        switch keyCode {
-        case 8: "C"
-        case 9: "V"
-        case 18: "1…9"
-        case 56: "Shift"
-        case 123: "←"
-        case 124: "→"
-        default: "\(keyCode)"
-        }
+    func shortcut(for action: ShortcutAction) -> Shortcut? {
+        shortcutManager.shortcuts[action]
     }
 
     func showHistory() {
@@ -135,21 +303,26 @@ final class AppModel {
             return
         }
         guard let repository else {
-            userNotice = "无法打开历史数据库"
+            let message = repositoryError.map { "无法打开历史数据库：\($0.localizedDescription)" } ?? "无法打开历史数据库"
+            showNotice(message)
             return
         }
         pasteTarget = frontmostApplication.capture()
         let history = HistoryStore(repository: repository)
         let pinboards = PinboardStore(repository: repository)
         let linkPreviewsEnabled = settings.linkPreviewsEnabled
+        let shortcutBindings = shortcutManager.shortcuts
         overlay.show(hideFromScreenCapture: settings.hideDuringScreenSharing) { [weak self] in
             HistoryOverlayView(
                 history: history,
                 pinboards: pinboards,
                 linkPreviewsEnabled: linkPreviewsEnabled,
+                linkPreviewService: self?.linkPreviewService,
+                shortcutBindings: shortcutBindings,
                 onPaste: { item, plainText in self?.paste(item, plainText: plainText) },
                 onClose: { self?.overlay.hide() },
                 onOpenSettings: { self?.showSettings() },
+                onCopyOnly: { item in self?.copy(item) },
                 onOpenFeedback: { self?.showFeedback() }
             )
         }
@@ -171,26 +344,48 @@ final class AppModel {
             ],
             onSubmitted: { [weak self] fbId, savedContact in
                 let base = fbId.map { "感谢反馈！已收到（编号 #\($0)）" } ?? "感谢反馈，我们已收到！"
-                self?.userNotice = savedContact ? "\(base)，联系方式已记住，下次无需重复填写" : base
+                self?.showNotice(savedContact ? "\(base)，联系方式已记住，下次无需重复填写" : base)
             }
         )
     }
 
-    private func paste(_ item: ClipboardItem, plainText: Bool) {
+    /// Right-click "复制" must only write the clipboard, never auto-paste.
+    func copy(_ item: ClipboardItem) {
+        finishPaste(item: item, mode: .copyOnly(plainText: settings.defaultPlainText))
+    }
+
+    func paste(_ item: ClipboardItem, plainText: Bool) {
         let mode: PasteMode = settings.defaultPasteBehavior == .automatic
             ? .automatic(plainText: plainText || settings.defaultPlainText)
             : .copyOnly(plainText: plainText || settings.defaultPlainText)
+        finishPaste(item: item, mode: mode)
+    }
+
+    private func finishPaste(item: ClipboardItem, mode: PasteMode) {
         let result = pasteCoordinator.paste(item: item, mode: mode, target: pasteTarget)
         Logger(subsystem: "com.chujianyun.wpaste", category: "Paste")
             .notice("Paste result: \(String(describing: result), privacy: .public)")
+        if result != .unavailable {
+            do {
+                _ = try repository?.touch(id: item.id)
+            } catch {
+                Logger(subsystem: "com.chujianyun.wpaste", category: "Paste")
+                    .error("Failed to update lastUsedAt: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         if settings.soundEnabled, result == .pasted || result == .copied {
             NSSound(named: "Tink")?.play()
         }
         switch result {
-        case .pasted: userNotice = nil
-        case .copied: userNotice = "已复制到剪贴板"
-        case let .copiedOnly(reason): userNotice = fallbackMessage(for: reason)
-        case .unavailable: userNotice = "内容不可用，未更改剪贴板"
+        case .pasted:
+            clearNotice()
+        case .copied:
+            showNotice("已复制到剪贴板")
+        case let .copiedOnly(reason):
+            showNotice(fallbackMessage(for: reason))
+        case .unavailable:
+            let reason = item.payload.unavailableReason() ?? "内容不可用，未更改剪贴板"
+            showNotice(reason)
         }
     }
 
@@ -203,14 +398,66 @@ final class AppModel {
         }
     }
 
+    func handleWillTerminate() {
+        stop()
+    }
+
+    private func installTerminationObserver() {
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleWillTerminate()
+            }
+        }
+    }
+
+    private func showNotice(_ message: String, duration: Duration = .seconds(3)) {
+        userNotice = message
+        overlay.showToast(message, duration: duration)
+        noticeDismissalTask?.cancel()
+        noticeDismissalTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            if self?.userNotice == message {
+                self?.userNotice = nil
+            }
+        }
+    }
+
+    private func clearNotice() {
+        noticeDismissalTask?.cancel()
+        noticeDismissalTask = nil
+        userNotice = nil
+        overlay.hideToast()
+    }
+
     private func startMaintenance() {
-        _ = try? repository?.cleanExpired(retention: settings.retention)
+        runMaintenanceNow()
         maintenanceTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(3_600))
                 guard let self else { return }
-                _ = try? repository?.cleanExpired(retention: settings.retention)
+                self.runMaintenanceNow()
             }
+        }
+    }
+
+    private func runMaintenanceNow() {
+        do {
+            _ = try repository?.cleanExpired(retention: settings.retention)
+        } catch {
+            showNotice("清理过期历史失败：\(error.localizedDescription)")
+        }
+        do {
+            if let interval = settings.retention.duration {
+                try sharedImportStore.cleanup(olderThan: Date().addingTimeInterval(-interval))
+            }
+            try PastedImageExportStore(directory: pastedImageExportDirectory).cleanup(olderThan: 24 * 3_600)
+        } catch {
+            showNotice("清理过期附件失败：\(error.localizedDescription)")
         }
     }
 }

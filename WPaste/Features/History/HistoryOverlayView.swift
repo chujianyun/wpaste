@@ -1,16 +1,21 @@
+import AppKit
 import SwiftUI
 
 struct HistoryOverlayView: View {
     @Bindable var history: HistoryStore
     @Bindable var pinboards: PinboardStore
     var linkPreviewsEnabled = true
+    var linkPreviewService: LinkPreviewService? = nil
+    var shortcutBindings: [ShortcutAction: Shortcut] = ShortcutManager.defaultShortcuts
     let onPaste: (ClipboardItem, Bool) -> Void
     let onClose: () -> Void
     let onOpenSettings: () -> Void
+    var onCopyOnly: ((ClipboardItem) -> Void)? = nil
     var onOpenFeedback: () -> Void = {}
 
     @State private var navigation = OverlayNavigation(itemCount: 0)
     @State private var selectedPinboardID: UUID?
+    @State private var plainTextModeActive = false
     @State private var showingNewPinboard = false
     @State private var newPinboardName = ""
     @State private var boardBeingRenamed: Pinboard?
@@ -18,6 +23,10 @@ struct HistoryOverlayView: View {
     @State private var toastMessage: String?
     @State private var toastDismissal: Task<Void, Never>?
     @FocusState private var searchFocused: Bool
+
+    private var keyRouter: OverlayKeyRouter {
+        OverlayKeyRouter(shortcuts: shortcutBindings)
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -30,10 +39,11 @@ struct HistoryOverlayView: View {
                                 item: item,
                                 index: index,
                                 isSelected: navigation.selectedIndex == index,
-                                linkPreviewsEnabled: linkPreviewsEnabled
+                                linkPreviewsEnabled: linkPreviewsEnabled,
+                                linkPreviewService: linkPreviewService
                             )
                                 .id(item.id)
-                                .onTapGesture { navigation.select(index); onPaste(item, false) }
+                                .onTapGesture { selectAndPaste(index: index, item: item) }
                                 .contextMenu { contextMenu(for: item) }
                         }
                     }
@@ -49,29 +59,21 @@ struct HistoryOverlayView: View {
         .padding(.vertical, 12)
         .frame(minWidth: 760, minHeight: 300)
         .background(.ultraThinMaterial)
-        .onAppear { try? history.reload(); syncCount() }
+        .background(OverlayKeyMonitor(handler: handleKeyEvent))
+        .onAppear { reloadHistory(); syncCount() }
         .onChange(of: history.query) { _, _ in syncCount() }
         .onChange(of: history.selectedType) { _, _ in syncCount() }
-        .onChange(of: selectedPinboardID) { _, _ in syncCount() }
-        .onKeyPress(.leftArrow) { navigation.movePrevious(); return .handled }
-        .onKeyPress(.rightArrow) { navigation.moveNext(); return .handled }
-        .onKeyPress(.return) { pasteSelection(plainText: false); return .handled }
-        .onKeyPress(.escape) { onClose(); return .handled }
-        .onKeyPress(phases: .down) { press in
-            guard press.modifiers.contains(.command), let position = Int(press.characters),
-                  let index = navigation.selectQuickPosition(position), displayedItems.indices.contains(index) else {
-                return .ignored
-            }
-            onPaste(displayedItems[index], false)
-            return .handled
+        .onChange(of: selectedPinboardID) { _, _ in
+            syncCount()
+            verifySelectedPinboard()
         }
         .alert("新建 Pinboard", isPresented: $showingNewPinboard) {
             TextField("名称", text: $newPinboardName)
             Button("取消", role: .cancel) {}
             Button("创建") {
-                _ = try? pinboards.create(name: newPinboardName)
-                newPinboardName = ""
+                createPinboard()
             }
+            .disabled(trimmed(newPinboardName).isEmpty)
         }
         .alert("重命名 Pinboard", isPresented: Binding(
             get: { boardBeingRenamed != nil },
@@ -80,9 +82,9 @@ struct HistoryOverlayView: View {
             TextField("名称", text: $renamedBoardName)
             Button("取消", role: .cancel) { boardBeingRenamed = nil }
             Button("保存") {
-                if let board = boardBeingRenamed { try? pinboards.rename(id: board.id, name: renamedBoardName) }
-                boardBeingRenamed = nil
+                renameSelectedPinboard()
             }
+            .disabled(trimmed(renamedBoardName).isEmpty)
         }
         .overlay(alignment: .bottom) {
             if let toastMessage {
@@ -108,6 +110,14 @@ struct HistoryOverlayView: View {
             ForEach(pinboards.pinboards) { board in boardButton(title: board.name, id: board.id) }
             Button { showingNewPinboard = true } label: { Image(systemName: "plus") }
                 .buttonStyle(.plain)
+            if plainTextModeActive {
+                Text("纯文本")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.accentColor.opacity(0.18), in: Capsule())
+                    .accessibilityIdentifier("plain-text-mode-indicator")
+            }
             Spacer()
             Button {
                 onOpenFeedback()
@@ -139,14 +149,26 @@ struct HistoryOverlayView: View {
                         boardBeingRenamed = pinboards.pinboards[index]
                         renamedBoardName = title
                     }
-                    Button("向左移动") { try? pinboards.move(id: id, to: max(0, index - 1)) }
-                        .disabled(index == 0)
-                    Button("向右移动") { try? pinboards.move(id: id, to: min(pinboards.pinboards.count - 1, index + 1)) }
-                        .disabled(index == pinboards.pinboards.count - 1)
+                    Button("向左移动") {
+                        do { try pinboards.move(id: id, to: max(0, index - 1)) } catch {
+                            showToast("移动失败：\(error.localizedDescription)")
+                        }
+                    }
+                    .disabled(index == 0)
+                    Button("向右移动") {
+                        do { try pinboards.move(id: id, to: min(pinboards.pinboards.count - 1, index + 1)) } catch {
+                            showToast("移动失败：\(error.localizedDescription)")
+                        }
+                    }
+                    .disabled(index == pinboards.pinboards.count - 1)
                     Divider()
                     Button("删除 Pinboard", role: .destructive) {
-                        try? pinboards.delete(id: id)
-                        selectedPinboardID = nil
+                        do {
+                            try pinboards.delete(id: id)
+                            selectedPinboardID = nil
+                        } catch {
+                            showToast("删除失败：\(error.localizedDescription)")
+                        }
                     }
                 }
             }
@@ -154,8 +176,14 @@ struct HistoryOverlayView: View {
 
     @ViewBuilder
     private func contextMenu(for item: ClipboardItem) -> some View {
-        Button("复制") { onPaste(item, false) }
-        Button("纯文本粘贴") { onPaste(item, true) }
+        let unavailable = item.payload.unavailableReason()
+        Button("复制") { copyItem(item) }
+            .disabled(unavailable != nil)
+        Button("纯文本粘贴") { pasteItem(item, plainText: true) }
+            .disabled(unavailable != nil)
+        if let unavailable {
+            Text(unavailable)
+        }
         if !pinboards.pinboards.isEmpty {
             Menu("收藏到 Pinboard") {
                 ForEach(pinboards.pinboards) { board in
@@ -164,7 +192,145 @@ struct HistoryOverlayView: View {
             }
         }
         Divider()
-        Button("删除", role: .destructive) { try? history.delete(id: item.id); syncCount() }
+        Button("删除", role: .destructive) { deleteItem(item) }
+    }
+
+    private func handleKeyEvent(_ event: NSEvent) -> Bool {
+        // Let an active IME composition consume Return/arrows/Escape; a
+        // committed search field still routes those keys to the panel.
+        if let textView = event.window?.firstResponder as? NSTextView,
+           textView.hasMarkedText(),
+           !event.modifierFlags.contains(.command) {
+            return false
+        }
+        let command = keyRouter.command(
+            forKeyCode: UInt32(event.keyCode),
+            modifiers: ShortcutModifiers(event.modifierFlags)
+        )
+        guard let command else { return false }
+        if event.isARepeat, command == .close || command == .togglePlainText {
+            return true
+        }
+        execute(command)
+        return true
+    }
+
+    private func execute(_ command: OverlayKeyCommand) {
+        switch command {
+        case .movePrevious:
+            navigation.movePrevious()
+        case .moveNext:
+            navigation.moveNext()
+        case .paste:
+            pasteSelection(plainText: false)
+        case .close:
+            onClose()
+        case .togglePlainText:
+            plainTextModeActive.toggle()
+            showToast(plainTextModeActive ? "纯文本模式已开启" : "纯文本模式已关闭")
+        case let .quickPaste(position):
+            guard let index = navigation.selectQuickPosition(position),
+                  displayedItems.indices.contains(index) else { return }
+            pasteItem(displayedItems[index], plainText: false)
+        case .nextPinboard:
+            cyclePinboard(forward: true)
+        case .previousPinboard:
+            cyclePinboard(forward: false)
+        }
+    }
+
+    private func cyclePinboard(forward: Bool) {
+        let boards = pinboards.pinboards
+        guard !boards.isEmpty else {
+            showToast("还没有 Pinboard")
+            return
+        }
+        let identifiers: [UUID?] = [nil] + boards.map(\.id)
+        let currentIndex = identifiers.firstIndex(of: selectedPinboardID) ?? 0
+        let delta = forward ? 1 : -1
+        let nextIndex = (currentIndex + delta + identifiers.count) % identifiers.count
+        selectedPinboardID = identifiers[nextIndex]
+        let name = nextIndex == 0 ? "剪贴板历史" : boards[nextIndex - 1].name
+        syncCount()
+        showToast(name)
+    }
+
+    private func selectAndPaste(index: Int, item: ClipboardItem) {
+        navigation.select(index)
+        pasteItem(item, plainText: false)
+    }
+
+    private func copyItem(_ item: ClipboardItem) {
+        if let reason = item.payload.unavailableReason() {
+            showToast(reason)
+            return
+        }
+        if let onCopyOnly {
+            onCopyOnly(item)
+        } else {
+            onPaste(item, false)
+        }
+    }
+
+    private func pasteItem(_ item: ClipboardItem, plainText: Bool) {
+        if let reason = item.payload.unavailableReason() {
+            showToast(reason)
+            return
+        }
+        onPaste(item, plainText || plainTextModeActive)
+    }
+
+    private func deleteItem(_ item: ClipboardItem) {
+        do {
+            try history.delete(id: item.id)
+            syncCount()
+        } catch {
+            showToast("删除失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func reloadHistory() {
+        do {
+            try history.reload()
+        } catch {
+            showToast("读取历史失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func verifySelectedPinboard() {
+        guard let selectedPinboardID else { return }
+        do {
+            _ = try pinboards.itemIDs(in: selectedPinboardID)
+        } catch {
+            showToast("读取 Pinboard 失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func createPinboard() {
+        let name = trimmed(newPinboardName)
+        guard !name.isEmpty else { return }
+        do {
+            _ = try pinboards.create(name: name)
+            newPinboardName = ""
+        } catch {
+            showToast("创建失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func renameSelectedPinboard() {
+        guard let board = boardBeingRenamed else { return }
+        let name = trimmed(renamedBoardName)
+        guard !name.isEmpty else { return }
+        do {
+            try pinboards.rename(id: board.id, name: name)
+        } catch {
+            showToast("重命名失败：\(error.localizedDescription)")
+        }
+        boardBeingRenamed = nil
+    }
+
+    private func trimmed(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func collect(_ item: ClipboardItem, to board: Pinboard) {
@@ -187,8 +353,8 @@ struct HistoryOverlayView: View {
     }
 
     private var displayedItems: [ClipboardItem] {
-        guard let selectedPinboardID,
-              let ids = try? pinboards.itemIDs(in: selectedPinboardID) else { return history.filteredItems }
+        guard let selectedPinboardID else { return history.filteredItems }
+        guard let ids = try? pinboards.itemIDs(in: selectedPinboardID) else { return [] }
         let set = Set(ids)
         return history.filteredItems.filter { set.contains($0.id) }
     }
@@ -199,7 +365,63 @@ struct HistoryOverlayView: View {
 
     private func pasteSelection(plainText: Bool) {
         guard let index = navigation.selectedIndex, displayedItems.indices.contains(index) else { return }
-        onPaste(displayedItems[index], plainText)
+        pasteItem(displayedItems[index], plainText: plainText)
+    }
+}
+
+private struct OverlayKeyMonitor: NSViewRepresentable {
+    let handler: (NSEvent) -> Bool
+
+    func makeNSView(context: Context) -> MonitorView {
+        let view = MonitorView()
+        view.handler = handler
+        return view
+    }
+
+    func updateNSView(_ nsView: MonitorView, context: Context) {
+        nsView.handler = handler
+    }
+
+    static func dismantleNSView(_ nsView: MonitorView, coordinator: ()) {
+        nsView.removeMonitor()
+    }
+
+    final class MonitorView: NSView {
+        var handler: ((NSEvent) -> Bool)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window == nil {
+                removeMonitor()
+            } else {
+                installMonitor()
+            }
+        }
+
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            if newWindow == nil { removeMonitor() }
+            super.viewWillMove(toWindow: newWindow)
+        }
+
+        private func installMonitor() {
+            guard monitor == nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
+                guard let self, let window = self.window, window.isVisible, window.isKeyWindow else {
+                    return event
+                }
+                guard event.window == nil || event.window === window else { return event }
+                return self.handler?(event) == true ? nil : event
+            }
+        }
+
+        func removeMonitor() {
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
+            }
+        }
+
     }
 }
 

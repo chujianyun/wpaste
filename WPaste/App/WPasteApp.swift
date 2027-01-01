@@ -12,8 +12,14 @@ struct WPasteApp: App {
     var body: some Scene {
         MenuBarExtra("WPaste", systemImage: "clipboard") {
             Button("打开剪贴板历史") { model.showHistory() }
-                .keyboardShortcut("v", modifiers: [.command, .shift])
-            Toggle("暂停记录", isOn: $model.settings.recordingPaused)
+                .keyboardShortcut(
+                    model.shortcut(for: .showHistory)?.keyEquivalent ?? KeyEquivalent("v"),
+                    modifiers: model.shortcut(for: .showHistory)?.eventModifiers ?? [.command, .shift]
+                )
+            Toggle("暂停记录", isOn: Binding(
+                get: { model.settings.recordingPaused },
+                set: { model.setRecordingPaused($0) }
+            ))
             if let notice = model.userNotice {
                 Divider()
                 Text(notice)

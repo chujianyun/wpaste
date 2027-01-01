@@ -31,6 +31,9 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // Dismissing the onboarding window with the close button counts as
+        // acknowledgement so it does not reappear on every launch.
+        stateStore.acknowledge()
         window = nil
     }
 }

@@ -15,6 +15,8 @@ struct ShortcutSettingsView: View {
             Section {
                 shortcutRow("快速粘贴", action: .quickPaste)
                 shortcutRow("纯文本模式", action: .plainTextMode)
+            } footer: {
+                Text("快速粘贴使用修饰键加数字 1–9；纯文本模式为面板内切换。方向键切换卡片、回车粘贴、Esc 关闭为固定按键。")
             }
             Button("将快捷方式重置为默认…") { model.resetShortcuts() }
         }

@@ -161,6 +161,31 @@ struct SharedChatArchiveFormatter: Sendable {
         )
     }
 
+
+    func merging(plainTexts: [String], into fileResult: SharedImportResult) -> SharedImportResult {
+        let text = cleanText(plainTexts.joined(separator: "\n\n"))
+        guard !text.isEmpty else { return fileResult }
+        let combined: String
+        if fileResult.clipboardText.isEmpty {
+            combined = text
+        } else {
+            combined = "\(text)\n\n---\n\(fileResult.clipboardText)"
+        }
+        let attachmentCount = fileResult.attachmentURLs.count
+        let summary: String
+        if attachmentCount > 0 {
+            summary = "已复制聊天记录（\(combined.count) 字，含 \(attachmentCount) 个附件）"
+        } else {
+            summary = "已复制聊天记录（\(combined.count) 字）"
+        }
+        return SharedImportResult(
+            clipboardText: combined,
+            summary: summary,
+            extractedDirectory: fileResult.extractedDirectory,
+            attachmentURLs: fileResult.attachmentURLs
+        )
+    }
+
     private func makeImportDirectory(under root: URL, now: Date) -> URL {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

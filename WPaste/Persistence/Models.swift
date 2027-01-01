@@ -90,6 +90,7 @@ final class HistoryRecord {
 
 enum PersistenceError: Error, Equatable {
     case corruptRecord
+    case invalidPinboardName
 }
 
 @Model

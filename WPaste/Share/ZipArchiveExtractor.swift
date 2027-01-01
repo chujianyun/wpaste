@@ -7,6 +7,10 @@ enum ZipArchiveError: LocalizedError, Equatable {
     case unsupportedCompressionMethod(UInt16)
     case decompressionFailed(String)
     case emptyArchive
+    case entryTooLarge(String)
+    case tooManyEntries
+    case checksumMismatch(String)
+    case invalidEntrySize(String)
 
     var errorDescription: String? {
         switch self {
@@ -20,23 +24,52 @@ enum ZipArchiveError: LocalizedError, Equatable {
             return "解压文件失败：\(name)"
         case .emptyArchive:
             return "压缩包内没有可提取的内容"
+        case .entryTooLarge(let name):
+            return "压缩包内文件过大：\(name)"
+        case .tooManyEntries:
+            return "压缩包内文件数量过多"
+        case .checksumMismatch(let name):
+            return "压缩包内文件校验失败：\(name)"
+        case .invalidEntrySize(let name):
+            return "压缩包内文件大小异常：\(name)"
         }
     }
 }
 
 enum ZipArchiveExtractor {
+    struct Limits: Sendable {
+        var maxEntryUncompressedSize: Int = 512 * 1024 * 1024
+        var maxTotalUncompressedSize: Int = 1024 * 1024 * 1024
+        var maxEntryCount: Int = 4096
+
+        static let standard = Limits()
+    }
+
+    static let maxEntryUncompressedSize = Limits.standard.maxEntryUncompressedSize
+    static let maxTotalUncompressedSize = Limits.standard.maxTotalUncompressedSize
+    static let maxEntryCount = Limits.standard.maxEntryCount
+    private static let inflateChunkSize = 64 * 1024
+
     private static let eocdSignature: UInt32 = 0x0605_4B50
     private static let centralDirSignature: UInt32 = 0x0201_4B50
     private static let localHeaderSignature: UInt32 = 0x0403_4B50
 
-    static func extract(archiveURL: URL, to destinationDirectory: URL) throws -> [URL] {
+    static func extract(
+        archiveURL: URL,
+        to destinationDirectory: URL,
+        limits: Limits = .standard
+    ) throws -> [URL] {
         guard let data = try? Data(contentsOf: archiveURL) else {
             throw ZipArchiveError.unreadableArchive
         }
-        return try extract(data: data, to: destinationDirectory)
+        return try extract(data: data, to: destinationDirectory, limits: limits)
     }
 
-    static func extract(data: Data, to destinationDirectory: URL) throws -> [URL] {
+    static func extract(
+        data: Data,
+        to destinationDirectory: URL,
+        limits: Limits = .standard
+    ) throws -> [URL] {
         guard data.count >= 22 else {
             throw ZipArchiveError.invalidArchiveFormat
         }
@@ -46,6 +79,9 @@ enum ZipArchiveExtractor {
         let centralDirSize = Int(data.readLE(UInt32.self, at: eocdOffset + 12))
         let centralDirOffset = Int(data.readLE(UInt32.self, at: eocdOffset + 16))
 
+        guard entryCount <= limits.maxEntryCount else {
+            throw ZipArchiveError.tooManyEntries
+        }
         guard centralDirOffset >= 0,
               centralDirSize >= 0,
               centralDirOffset + centralDirSize <= data.count else {
@@ -58,6 +94,7 @@ enum ZipArchiveExtractor {
 
         var cursor = centralDirOffset
         var extractedURLs: [URL] = []
+        var totalUncompressedSize = 0
 
         for _ in 0..<entryCount {
             guard cursor + 46 <= centralDirOffset + centralDirSize else {
@@ -68,6 +105,7 @@ enum ZipArchiveExtractor {
             }
 
             let compressionMethod = data.readLE(UInt16.self, at: cursor + 10)
+            let expectedCRC = data.readLE(UInt32.self, at: cursor + 16)
             let compressedSize = Int(data.readLE(UInt32.self, at: cursor + 20))
             let uncompressedSize = Int(data.readLE(UInt32.self, at: cursor + 24))
             let fileNameLength = Int(data.readLE(UInt16.self, at: cursor + 28))
@@ -90,6 +128,19 @@ enum ZipArchiveExtractor {
                 continue
             }
 
+            // Reject absurd or overflowing declared sizes before allocating or
+            // decoding anything based on untrusted archive headers.
+            guard uncompressedSize >= 0, uncompressedSize <= limits.maxEntryUncompressedSize else {
+                throw ZipArchiveError.entryTooLarge(relativePath)
+            }
+            guard compressedSize >= 0 else {
+                throw ZipArchiveError.invalidEntrySize(relativePath)
+            }
+            let (newTotal, overflow) = totalUncompressedSize.addingReportingOverflow(uncompressedSize)
+            guard !overflow, newTotal <= limits.maxTotalUncompressedSize else {
+                throw ZipArchiveError.entryTooLarge(relativePath)
+            }
+
             let fileData = try extractEntryPayload(
                 from: data,
                 localHeaderOffset: localHeaderOffset,
@@ -98,6 +149,13 @@ enum ZipArchiveExtractor {
                 uncompressedSize: uncompressedSize,
                 entryName: relativePath
             )
+            guard fileData.count == uncompressedSize else {
+                throw ZipArchiveError.invalidEntrySize(relativePath)
+            }
+            guard crc32(fileData) == expectedCRC else {
+                throw ZipArchiveError.checksumMismatch(relativePath)
+            }
+            totalUncompressedSize = newTotal
 
             let outputURL = canonicalDestination.appendingPathComponent(relativePath).standardizedFileURL
             guard outputURL.path.hasPrefix(canonicalDestination.path + "/") else {
@@ -159,6 +217,9 @@ enum ZipArchiveExtractor {
 
         switch compressionMethod {
         case 0:
+            guard compressedData.count == uncompressedSize else {
+                throw ZipArchiveError.invalidEntrySize(entryName)
+            }
             return compressedData
         case 8:
             if uncompressedSize == 0 && compressedData.isEmpty {
@@ -166,7 +227,7 @@ enum ZipArchiveExtractor {
             }
             return try inflateRawDeflate(
                 compressedData,
-                expectedSize: max(uncompressedSize, compressedData.count * 4),
+                maxOutputSize: uncompressedSize,
                 entryName: entryName
             )
         default:
@@ -176,43 +237,54 @@ enum ZipArchiveExtractor {
 
     private static func inflateRawDeflate(
         _ compressed: Data,
-        expectedSize: Int,
+        maxOutputSize: Int,
         entryName: String
     ) throws -> Data {
-        var capacity = max(expectedSize, 1024)
-        for _ in 0..<6 {
-            var destination = Data(count: capacity)
-            let decodedCount: Int = destination.withUnsafeMutableBytes { dstBuffer in
-                compressed.withUnsafeBytes { srcBuffer in
-                    guard let dstPtr = dstBuffer.bindMemory(to: UInt8.self).baseAddress,
-                          let srcPtr = srcBuffer.bindMemory(to: UInt8.self).baseAddress else {
-                        return 0
-                    }
-                    return compression_decode_buffer(
-                        dstPtr,
-                        capacity,
-                        srcPtr,
-                        compressed.count,
-                        nil,
-                        COMPRESSION_ZLIB
-                    )
-                }
-            }
-            if decodedCount > 0 && decodedCount < capacity {
-                destination.count = decodedCount
-                return destination
-            }
-            if decodedCount == capacity && capacity == expectedSize {
-                // Verify if exact fit or needs more space by retrying once with larger buffer.
-                capacity *= 2
-                continue
-            }
-            if decodedCount == 0 {
+        guard maxOutputSize > 0 else {
+            throw ZipArchiveError.invalidEntrySize(entryName)
+        }
+        let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
+        defer { stream.deallocate() }
+        guard compression_stream_init(stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else {
+            throw ZipArchiveError.decompressionFailed(entryName)
+        }
+        defer { compression_stream_destroy(stream) }
+
+        let dstBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: inflateChunkSize)
+        defer { dstBuffer.deallocate() }
+
+        var output = Data()
+        try compressed.withUnsafeBytes { raw in
+            guard let srcBase = raw.bindMemory(to: UInt8.self).baseAddress else {
                 throw ZipArchiveError.decompressionFailed(entryName)
             }
-            capacity *= 2
+            stream.pointee.src_ptr = srcBase
+            stream.pointee.src_size = compressed.count
+            while true {
+                stream.pointee.dst_ptr = dstBuffer
+                stream.pointee.dst_size = inflateChunkSize
+                let status = compression_stream_process(stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+                let produced = inflateChunkSize - stream.pointee.dst_size
+                if produced > 0 {
+                    guard output.count <= maxOutputSize - produced else {
+                        throw ZipArchiveError.entryTooLarge(entryName)
+                    }
+                    output.append(dstBuffer, count: produced)
+                }
+                switch status {
+                case COMPRESSION_STATUS_OK:
+                    if produced == 0 && stream.pointee.src_size == 0 {
+                        throw ZipArchiveError.decompressionFailed(entryName)
+                    }
+                    continue
+                case COMPRESSION_STATUS_END:
+                    return
+                default:
+                    throw ZipArchiveError.decompressionFailed(entryName)
+                }
+            }
         }
-        throw ZipArchiveError.decompressionFailed(entryName)
+        return output
     }
 
     private static func decodeFileName(_ data: Data) -> String {
@@ -247,6 +319,26 @@ enum ZipArchiveExtractor {
             return nil
         }
         return components.joined(separator: "/")
+    }
+
+    private static let crcTable: [UInt32] = {
+        (0..<256).map { index -> UInt32 in
+            var value = UInt32(index)
+            for _ in 0..<8 {
+                value = value & 1 == 1 ? 0xEDB8_8320 ^ (value >> 1) : value >> 1
+            }
+            return value
+        }
+    }()
+
+    static func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        data.withUnsafeBytes { raw in
+            for byte in raw {
+                crc = crcTable[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
+            }
+        }
+        return crc ^ 0xFFFF_FFFF
     }
 }
 

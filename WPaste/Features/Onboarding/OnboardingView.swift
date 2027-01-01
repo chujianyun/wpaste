@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct OnboardingStateStore {
-    private let defaults: UserDefaults
+    private let defaults: PreferencesStore
     private let key = "WPaste.OnboardingAcknowledged.v1"
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: PreferencesStore = UserDefaults.standard) {
         self.defaults = defaults
     }
 

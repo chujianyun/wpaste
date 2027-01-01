@@ -101,6 +101,15 @@ final class HistoryRepository {
         }
     }
 
+    @discardableResult
+    func touch(id: UUID, at date: Date = .now) throws -> ClipboardItem? {
+        let descriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.id == id })
+        guard let existing = try context.fetch(descriptor).first else { return nil }
+        existing.lastUsedAt = date
+        try context.save()
+        return try existing.domainItem()
+    }
+
     func delete(id: UUID) throws {
         let descriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.id == id })
         let records = try context.fetch(descriptor)
@@ -125,12 +134,15 @@ final class HistoryRepository {
         guard let interval = retention.duration else { return 0 }
         let cutoff = now.addingTimeInterval(-interval)
         let descriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.lastUsedAt < cutoff })
-        let expired = try context.fetch(descriptor)
+        let pinnedIDs = Set(try context.fetch(FetchDescriptor<PinboardItemRecord>()).map(\.itemID))
+        let expired = try context.fetch(descriptor).filter { !pinnedIDs.contains($0.id) }
         let expiredIDs = Set(expired.map(\.id))
         let imagePaths = expired.compactMap(\.imageRelativePath)
         expired.forEach(context.delete)
-        for membership in try context.fetch(FetchDescriptor<PinboardItemRecord>()) where expiredIDs.contains(membership.itemID) {
-            context.delete(membership)
+        if !expiredIDs.isEmpty {
+            for membership in try context.fetch(FetchDescriptor<PinboardItemRecord>()) where expiredIDs.contains(membership.itemID) {
+                context.delete(membership)
+            }
         }
         try context.save()
         for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
@@ -144,16 +156,20 @@ final class HistoryRepository {
 
     func createPinboard(name: String) throws -> Pinboard {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let record = PinboardRecord(name: cleanName, order: try pinboards().count)
+        guard !cleanName.isEmpty else { throw PersistenceError.invalidPinboardName }
+        let nextOrder = (try pinboards().map(\.order).max() ?? -1) + 1
+        let record = PinboardRecord(name: cleanName, order: nextOrder)
         context.insert(record)
         try context.save()
         return Pinboard(id: record.id, name: record.name, order: record.order)
     }
 
     func renamePinboard(id: UUID, name: String) throws {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty else { throw PersistenceError.invalidPinboardName }
         let descriptor = FetchDescriptor<PinboardRecord>(predicate: #Predicate { $0.id == id })
         guard let record = try context.fetch(descriptor).first else { return }
-        record.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        record.name = cleanName
         try context.save()
     }
 
@@ -192,7 +208,7 @@ final class HistoryRepository {
 
 }
 
-private extension HistoryRetention {
+extension HistoryRetention {
     var duration: TimeInterval? {
         switch self {
         case .oneDay: 86_400

@@ -86,7 +86,7 @@ struct PasteCoordinatorTests {
         let result = coordinator.paste(item: item, mode: .automatic(plainText: false), target: target)
 
         #expect(result == .pasted)
-        #expect(events == ["write", "close", "activate", "paste"])
+        #expect(events == ["write", "close", "activateAndWait", "paste"])
     }
 
     @Test func deniedAccessibilityFallsBackToCopyOnly() {
@@ -158,7 +158,7 @@ struct PasteCoordinatorTests {
         accessibility.isTrusted = true
         #expect(coordinator.paste(item: item, mode: .automatic(plainText: false), target: target) == .pasted)
         #expect(events.filter { $0 == "permission" }.count == 1)
-        #expect(events.suffix(2) == ["activate", "paste"])
+        #expect(events.suffix(2) == ["activateAndWait", "paste"])
     }
 
     @Test func exitedTargetLeavesContentCopied() {
@@ -171,27 +171,135 @@ struct PasteCoordinatorTests {
         let target = RecordingApplicationTarget(isRunning: false) { _ in }
         #expect(coordinator.paste(item: item, mode: .automatic(plainText: false), target: target) == .copiedOnly(.targetUnavailable))
     }
+
+    @Test func copyOnlyNeverActivatesOrSendsPasteKeys() {
+        var events: [String] = []
+        let writer = RecordingPasteboardWriter { events.append($0) }
+        let accessibility = RecordingAccessibilityClient(trusted: true) { events.append($0) }
+        let target = RecordingApplicationTarget(isRunning: true) { events.append($0) }
+        let coordinator = PasteCoordinator(
+            pasteboard: writer,
+            accessibility: accessibility,
+            closeOverlay: { events.append("close") }
+        )
+        let item = ClipboardItem(payload: .text("copy only"), fingerprint: "copy", source: source)
+
+        let result = coordinator.paste(item: item, mode: .copyOnly(plainText: false), target: target)
+
+        #expect(result == .copied)
+        #expect(events == ["write", "close"])
+        #expect(accessibility.sendCount == 0)
+        #expect(target.activateCount == 0)
+    }
+
+    @Test func activationFailureReturnsCopiedOnlyWithoutSendingPasteKey() {
+        var events: [String] = []
+        let writer = RecordingPasteboardWriter { events.append($0) }
+        let accessibility = RecordingAccessibilityClient(trusted: true) { events.append($0) }
+        let target = RecordingApplicationTarget(isRunning: true, waitResult: false) { events.append($0) }
+        let coordinator = PasteCoordinator(
+            pasteboard: writer,
+            accessibility: accessibility,
+            closeOverlay: { events.append("close") }
+        )
+        let item = ClipboardItem(payload: .text("hello"), fingerprint: "hello", source: source)
+
+        let result = coordinator.paste(item: item, mode: .automatic(plainText: false), target: target)
+
+        #expect(result == .copiedOnly(.activationFailed))
+        #expect(events == ["write", "close", "activateAndWait"])
+        #expect(accessibility.sendCount == 0)
+    }
+
+    @Test func plainTextPasteSuppressesBothOriginalAndWrittenFingerprints() {
+        var suppressed: Set<String> = []
+        let writer = RecordingPasteboardWriter { _ in }
+        let coordinator = PasteCoordinator(
+            pasteboard: writer,
+            accessibility: RecordingAccessibilityClient(trusted: true) { _ in },
+            closeOverlay: {},
+            suppressWrite: { fingerprints, _ in suppressed = fingerprints }
+        )
+        let url = URL(string: "https://example.com/path")!
+        let item = ClipboardItem(payload: .url(url), fingerprint: ContentFingerprint.make(for: .url(url)), source: source)
+
+        _ = coordinator.paste(item: item, mode: .copyOnly(plainText: true), target: nil)
+
+        #expect(suppressed.contains(item.fingerprint))
+        #expect(suppressed.contains(ContentFingerprint.make(for: .text(url.absoluteString))))
+        #expect(suppressed.count == 2)
+    }
+
+    @Test func failedWriteDoesNotRegisterSuppression() {
+        var suppressionCalls = 0
+        let writer = RecordingPasteboardWriter(result: false) { _ in }
+        let coordinator = PasteCoordinator(
+            pasteboard: writer,
+            accessibility: RecordingAccessibilityClient(trusted: true) { _ in },
+            closeOverlay: {},
+            suppressWrite: { _, _ in suppressionCalls += 1 }
+        )
+        let item = ClipboardItem(payload: .text("missing"), fingerprint: "missing", source: source)
+
+        let result = coordinator.paste(item: item, mode: .copyOnly(plainText: false), target: nil)
+
+        #expect(result == .unavailable)
+        #expect(suppressionCalls == 0)
+    }
+
+    @Test func missingFilesAndImagesLeaveExistingClipboardUntouched() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let writer = SystemPasteboardWriter(
+            pasteboard: pasteboard,
+            applicationSupportDirectory: root,
+            imageExportDirectory: root.appending(path: "Exports")
+        )
+        pasteboard.clearContents()
+        pasteboard.setString("keep me", forType: .string)
+
+        let missingFile = ClipboardPayload.files([.init(path: root.appending(path: "missing.pdf").path, displayName: "missing.pdf")])
+        #expect(writer.write(missingFile, asPlainText: false) == false)
+        #expect(pasteboard.string(forType: .string) == "keep me")
+
+        let missingImage = ClipboardPayload.image(.init(width: 10, height: 10, relativePath: "Images/missing.png"))
+        #expect(writer.write(missingImage, asPlainText: false) == false)
+        #expect(pasteboard.string(forType: .string) == "keep me")
+
+        let missingFilePlainText = ClipboardPayload.files([.init(path: root.appending(path: "missing.pdf").path, displayName: "missing.pdf")])
+        #expect(writer.write(missingFilePlainText, asPlainText: true) == true)
+        #expect(pasteboard.string(forType: .string) == root.appending(path: "missing.pdf").path)
+    }
+
 }
 
 @MainActor
 private final class RecordingPasteboardWriter: PasteboardWriting {
     var lastPayload: ClipboardPayload?
     var lastPlainText: Bool?
+    let result: Bool
     private let record: (String) -> Void
 
-    init(record: @escaping (String) -> Void) { self.record = record }
+    init(result: Bool = true, record: @escaping (String) -> Void) {
+        self.result = result
+        self.record = record
+    }
 
     func write(_ payload: ClipboardPayload, asPlainText: Bool) -> Bool {
         lastPayload = payload
         lastPlainText = asPlainText
         record("write")
-        return true
+        return result
     }
 }
 
 @MainActor
 private final class RecordingAccessibilityClient: AccessibilityControlling {
     var isTrusted: Bool
+    var sendCount = 0
     let record: (String) -> Void
 
     init(trusted: Bool, record: @escaping (String) -> Void) {
@@ -200,6 +308,7 @@ private final class RecordingAccessibilityClient: AccessibilityControlling {
     }
 
     func sendPasteCommand() -> Bool {
+        sendCount += 1
         record("paste")
         return true
     }
@@ -212,15 +321,25 @@ private final class RecordingAccessibilityClient: AccessibilityControlling {
 @MainActor
 private final class RecordingApplicationTarget: ApplicationTargeting {
     let isRunning: Bool
+    let waitResult: Bool
+    private(set) var activateCount = 0
     private let record: (String) -> Void
 
-    init(isRunning: Bool, record: @escaping (String) -> Void) {
+    init(isRunning: Bool, waitResult: Bool = true, record: @escaping (String) -> Void) {
         self.isRunning = isRunning
+        self.waitResult = waitResult
         self.record = record
     }
 
     func activate() -> Bool {
+        activateCount += 1
         record("activate")
         return true
+    }
+
+    func activateAndWait(timeout: TimeInterval) -> Bool {
+        activateCount += 1
+        record("activateAndWait")
+        return waitResult
     }
 }
