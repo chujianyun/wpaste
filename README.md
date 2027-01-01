@@ -14,12 +14,12 @@
 
 ## 下载与安装
 
-当前版本为 **0.1.6**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
+当前版本为 **0.1.7**，可直接下载适合你 Mac 的安装包，或前往 **[GitHub Releases](https://github.com/chujianyun/wpaste/releases/latest)** 查看发布详情。
 
 | 你的 Mac | 安装包 |
 | --- | --- |
-| Apple 芯片（M 系列） | [WPaste-0.1.6-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-arm64.dmg) |
-| Intel 处理器 | [WPaste-0.1.6-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.6/WPaste-0.1.6-macOS-x86_64.dmg) |
+| Apple 芯片（M 系列） | [WPaste-0.1.7-macOS-arm64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.7/WPaste-0.1.7-macOS-arm64.dmg) |
+| Intel 处理器 | [WPaste-0.1.7-macOS-x86_64.dmg](https://github.com/chujianyun/wpaste/releases/download/v0.1.7/WPaste-0.1.7-macOS-x86_64.dmg) |
 
 **系统要求：macOS 15.0 或更高版本。** 在苹果菜单 →「关于本机」中查看芯片或处理器类型。
 
@@ -29,17 +29,20 @@
 
 当前版本使用 Apple Development 开发证书签名，**尚未使用 Developer ID 分发签名，也未完成 Apple 公证**。首次打开可能被 macOS 拦截；确认来自本仓库的 Release 后，可在「系统设置 → 隐私与安全性」中使用「仍要打开」。受组织管理的 Mac 可能无法放行。
 
-仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.6/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
+仓库提供本版本的 [SHA256SUMS.txt](https://raw.githubusercontent.com/chujianyun/wpaste/main/docs/releases/v0.1.7/SHA256SUMS.txt)，可将其与两个 DMG 放在同一目录后校验：
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-## 0.1.6 更新
+## 0.1.7 更新
 
-- **修复安装包中残留的调试权限**：0.1.4、0.1.5 的安装包误带了仅供开发调试使用的权限，0.1.6 已移除，功能没有变化。建议这两个版本的用户升级。
+- **稳定性与隐私修复**：修复首次引导关闭崩溃、启动清理失败崩溃，以及 Pinboard 弹窗被遮挡等问题；启动和清理错误会以完整提示显示，不再中断使用，并修复退出后维护任务仍执行一次清理的残留问题。
+- **剪贴板与粘贴加固**：纯文本粘贴不再污染剪贴板，失效记录不会清空当前剪贴板，自动粘贴前等待目标应用激活；暂停记录、退出清理、收藏豁免保留期和快捷键/搜索输入均更可靠。
+- **分享导入与 ZIP 解压**：支持空 deflate 文件，校验 CRC/大小/数量限制，解压失败不会留下残留或破坏已有目标目录中的文件；分享附件与临时导出图片会随清理一起回收。
+- **提示与界面细节**：修复剪贴板提示短文案/多行文案被截断的问题，补全 Pinboard 校验和快捷录制映射。
 
-完整说明见 [0.1.6 发布说明](docs/releases/v0.1.6.md)。
+完整说明见 [0.1.7 发布说明](docs/releases/v0.1.7.md)。
 
 ## 能做什么
 
