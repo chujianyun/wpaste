@@ -543,8 +543,14 @@ final class AppModel {
         runMaintenanceNow()
         maintenanceTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3_600))
-                guard let self else { return }
+                do {
+                    try await Task.sleep(for: .seconds(3_600))
+                } catch {
+                    // stop() cancels this task; cancellation must end the
+                    // loop without running one more maintenance pass.
+                    return
+                }
+                guard let self, !Task.isCancelled else { return }
                 self.runMaintenanceNow()
             }
         }
