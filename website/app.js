@@ -366,13 +366,18 @@
     });
   }
 
-  // Preview lightbox
+  // Preview lightbox (supports both real desk photo and UI close-up screenshot)
   const previewLightbox = document.getElementById("preview-lightbox");
-  const openPreviewBtn = document.getElementById("open-preview-lightbox");
+  const previewLightboxImg = document.getElementById("preview-lightbox-img");
   const closePreviewBtn = document.getElementById("preview-lightbox-close");
+  const lightboxTriggers = document.querySelectorAll("[data-lightbox-src], #open-preview-lightbox");
 
-  function openPreviewLightbox() {
+  function openPreviewLightbox(src, alt) {
     if (!previewLightbox) return;
+    if (previewLightboxImg && src) {
+      previewLightboxImg.src = src;
+      if (alt) previewLightboxImg.alt = alt;
+    }
     previewLightbox.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -383,9 +388,11 @@
     document.body.style.overflow = "";
   }
 
-  if (openPreviewBtn) {
-    openPreviewBtn.addEventListener("click", openPreviewLightbox);
-  }
+  lightboxTriggers.forEach((trigger) => {
+    trigger.addEventListener("click", () => {
+      openPreviewLightbox(trigger.dataset.lightboxSrc, trigger.dataset.lightboxAlt);
+    });
+  });
   if (closePreviewBtn) {
     closePreviewBtn.addEventListener("click", closePreviewLightbox);
   }

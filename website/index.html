@@ -99,7 +99,7 @@
       })();
     </script>
     <link rel="icon" type="image/png" href="./icon.png?v=20261213" />
-    <link rel="stylesheet" href="./styles.css?v=20261219" />
+    <link rel="stylesheet" href="./styles.css?v=20270101" />
   </head>
   <body>
     <nav class="site-nav-bar" id="nav">
@@ -365,11 +365,75 @@
           按下 <kbd class="shortcut-kbd">⌘⇧V</kbd> 在屏幕底部优雅呼出，顶部可按关键词或类型即时筛选，下方卡片清晰展示内容摘要、图片缩略图、文件数量与来源应用图标。
         </p>
 
+        <article class="scene-bento" data-testid="site-preview-scene">
+          <button
+            type="button"
+            class="scene-photo-btn"
+            data-lightbox-src="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/wpaste-macbook-desk-20270101.jpg"
+            data-lightbox-alt="MacBook Pro 桌面实拍：屏幕底部正展示 WPaste 剪贴板历史条"
+            aria-label="放大查看 MacBook Pro 桌面实拍图"
+          >
+            <img
+              class="scene-photo-img"
+              src="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/wpaste-macbook-desk-20270101.jpg"
+              alt="MacBook Pro 桌面实拍：屏幕底部正展示 WPaste 剪贴板历史条"
+              width="1254"
+              height="1254"
+              loading="eager"
+            />
+            <span class="scene-photo-badge">点击放大实拍图 ↗</span>
+          </button>
+
+          <div class="scene-copy">
+            <span class="scene-pill">MacBook Pro 实拍 · 真实桌面</span>
+            <h3>按下 ⌘⇧V，就在手边轻轻浮现</h3>
+            <p class="scene-desc">
+              写文档、做图或聊微信时不用切换窗口。从屏幕底部顺手呼出，看一眼缩略图就能认出刚才复制的内容，选完自动贴回原处。
+            </p>
+            <ul class="scene-points">
+              <li>
+                <span class="scene-point-dot" aria-hidden="true"></span>
+                <span><strong>不打断工作流</strong> — 底部轻量浮层呈现，不遮挡主要工作区</span>
+              </li>
+              <li>
+                <span class="scene-point-dot" aria-hidden="true"></span>
+                <span><strong>图文一眼辨认</strong> — 图片缩略图、正文摘要与来源图标同屏可见</span>
+              </li>
+              <li>
+                <span class="scene-point-dot" aria-hidden="true"></span>
+                <span><strong>键盘一步直达</strong> — 方向键或 <code>⌘1–⌘9</code> 秒速粘贴，用完即收</span>
+              </li>
+            </ul>
+            <div class="scene-foot">
+              <span>纯原生 SwiftUI 渲染 · 浅色 / 深色桌面自适应</span>
+              <button
+                type="button"
+                class="scene-zoom-link"
+                data-lightbox-src="https://mingmingruyue-hz.oss-cn-hangzhou.aliyuncs.com/2025/wpaste-macbook-desk-20270101.jpg"
+                data-lightbox-alt="MacBook Pro 桌面实拍：屏幕底部正展示 WPaste 剪贴板历史条"
+              >
+                查看实拍大图 →
+              </button>
+            </div>
+          </div>
+        </article>
+
         <figure class="app-window-frame">
+          <div class="app-window-chrome">
+            <div class="window-dots" aria-hidden="true">
+              <span class="dot-red"></span>
+              <span class="dot-amber"></span>
+              <span class="dot-green"></span>
+            </div>
+            <span class="app-window-title">面板细节特写 · 横向历史卡片流</span>
+            <span class="app-window-hint">点击查看大图</span>
+          </div>
           <button
             type="button"
             class="app-preview-trigger"
             id="open-preview-lightbox"
+            data-lightbox-src="./app-preview.png"
+            data-lightbox-alt="WPaste 主界面高清截图"
             aria-label="放大查看 WPaste 主界面截图"
           >
             <img
@@ -377,7 +441,7 @@
               src="./app-preview.png"
               alt="WPaste 剪贴板历史面板真实截图：展示顶部搜索框、分类标签以及图片、文本和多文件记录卡片"
               width="1800"
-              height="432"
+              height="430"
               loading="eager"
             />
           </button>
@@ -771,6 +835,7 @@
         </button>
         <img
           class="lightbox-img"
+          id="preview-lightbox-img"
           src="./app-preview.png"
           alt="WPaste 主界面高清截图"
         />
@@ -810,6 +875,6 @@
       </div>
     </footer>
 
-    <script src="./app.js?v=20261213" defer></script>
+    <script src="./app.js?v=20270101" defer></script>
   </body>
 </html>
