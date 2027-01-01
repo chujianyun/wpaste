@@ -114,30 +114,43 @@ final class ShareViewController: NSViewController {
         var fileURLs: [URL] = []
         var plainTexts: [String] = []
 
+        var providerError: Error?
         for provider in providers {
-            if let url = try await loadStagedFile(
-                from: provider,
-                preferredTypes: [
-                    UTType.zip.identifier,
-                    UTType.fileURL.identifier,
-                    UTType.image.identifier
-                ],
-                stagingDirectory: stagingDir
-            ) {
-                fileURLs.append(url)
-                continue
+            do {
+                if let url = try await loadStagedFile(
+                    from: provider,
+                    preferredTypes: [
+                        UTType.zip.identifier,
+                        UTType.fileURL.identifier,
+                        UTType.image.identifier
+                    ],
+                    stagingDirectory: stagingDir
+                ) {
+                    fileURLs.append(url)
+                    continue
+                }
+            } catch {
+                // A failed file attachment must not discard usable plain text
+                // from the same share item.
+                providerError = error
             }
-            if let text = try await loadPlainText(from: provider) {
-                plainTexts.append(text)
+            do {
+                if let text = try await loadPlainText(from: provider) {
+                    plainTexts.append(text)
+                }
+            } catch {
+                providerError = providerError ?? error
             }
         }
 
         if !fileURLs.isEmpty {
-            return try formatter.importFileURLs(fileURLs, destinationRoot: destinationRoot)
+            let fileResult = try formatter.importFileURLs(fileURLs, destinationRoot: destinationRoot)
+            return formatter.merging(plainTexts: plainTexts, into: fileResult)
         }
         if !plainTexts.isEmpty {
             return formatter.formatPlainText(plainTexts.joined(separator: "\n\n"))
         }
+        if let providerError { throw providerError }
         throw ZipArchiveError.emptyArchive
     }
 
@@ -215,15 +228,9 @@ final class ShareViewController: NSViewController {
     }
 
     private func importRootDirectory() throws -> URL {
-        let appSupport = try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-        return appSupport
-            .appendingPathComponent("WPaste", isDirectory: true)
-            .appendingPathComponent("SharedImports", isDirectory: true)
+        let directory = SharedImportLocations.currentImportsDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
     }
 
     private func showSuccess(_ summary: String) {

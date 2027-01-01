@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import WPaste
@@ -42,6 +43,29 @@ struct ClipboardParserTests {
         let second = ContentFingerprint.make(for: .text("line 1\nline 2"))
         #expect(first == second)
         #expect(first.count == 64)
+    }
+
+    @Test @MainActor func retinaImageUsesTruePixelDimensions() throws {
+        let rep = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 2880, pixelsHigh: 1800,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        rep.size = NSSize(width: 1440, height: 900)
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setData(png, forType: .png)
+
+        let snapshot = try #require(SystemPasteboardClient(pasteboard: pasteboard).snapshot())
+        let parsed = try #require(ClipboardParser().parse(snapshot))
+        guard case let .image(metadata) = parsed.payload else {
+            Issue.record("Expected image payload")
+            return
+        }
+        #expect(metadata.width == 2880)
+        #expect(metadata.height == 1800)
     }
 }
 

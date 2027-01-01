@@ -42,8 +42,16 @@ final class HistoryStore {
     }
 
     func delete(id: UUID) throws {
-        try repository.delete(id: id)
+        var deletionError: Error?
+        do {
+            try repository.delete(id: id)
+        } catch {
+            deletionError = error
+        }
+        // The database record is already removed even if image-file cleanup
+        // failed. Reload first so the UI does not keep showing a deleted card.
         try reload()
+        if let deletionError { throw deletionError }
     }
 }
 

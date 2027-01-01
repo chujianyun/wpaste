@@ -18,7 +18,7 @@ struct GeneralSettingsView: View {
                 .pickerStyle(.radioGroup)
                 Toggle("始终以纯文本粘贴", isOn: $model.settings.defaultPlainText)
             }
-            Section("保留历史") {
+            Section {
                 Picker("保留期限", selection: $model.settings.retention) {
                     Text("1 天").tag(HistoryRetention.oneDay)
                     Text("1 周").tag(HistoryRetention.sevenDays)
@@ -27,6 +27,10 @@ struct GeneralSettingsView: View {
                     Text("永久").tag(HistoryRetention.forever)
                 }
                 Button("删除历史…", role: .destructive) { confirmClearHistory = true }
+            } header: {
+                Text("保留历史")
+            } footer: {
+                Text("被 Pinboard 收藏的内容不会被保留期限自动清理；清空历史时仍会一并移除。")
             }
         }
         .formStyle(.grouped)

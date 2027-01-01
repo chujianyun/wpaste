@@ -4,6 +4,12 @@ import AppKit
 protocol ApplicationTargeting: AnyObject {
     var isRunning: Bool { get }
     func activate() -> Bool
+    func activateAndWait(timeout: TimeInterval) -> Bool
+}
+
+extension ApplicationTargeting {
+    /// Test doubles that do not model activation timing use the immediate result.
+    func activateAndWait(timeout: TimeInterval) -> Bool { activate() }
 }
 
 @MainActor
@@ -20,6 +26,24 @@ final class RunningApplicationTarget: ApplicationTargeting {
 
     func activate() -> Bool {
         application.activate(options: [.activateAllWindows])
+    }
+
+    func activateAndWait(timeout: TimeInterval = 0.8) -> Bool {
+        guard !application.isTerminated else { return false }
+        if isFrontmost { return true }
+        guard application.activate(options: [.activateAllWindows]) else { return false }
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if application.isTerminated { return false }
+            if isFrontmost { return true }
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
+        return !application.isTerminated && isFrontmost
+    }
+
+    private var isFrontmost: Bool {
+        application.isActive
+            || NSWorkspace.shared.frontmostApplication?.processIdentifier == application.processIdentifier
     }
 }
 

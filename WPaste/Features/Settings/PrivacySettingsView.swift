@@ -12,7 +12,7 @@ struct PrivacySettingsView: View {
                 Toggle("忽略敏感内容", isOn: $model.settings.ignoreSensitiveContent)
                 Toggle("忽略瞬时内容", isOn: $model.settings.ignoreTransientContent)
             }
-            Section("忽略应用程序") {
+            Section {
                 ForEach(model.settings.ignoredBundleIdentifiers.sorted(), id: \.self) { bundleID in
                     HStack {
                         Text(bundleID)
@@ -34,6 +34,10 @@ struct PrivacySettingsView: View {
                 }
                 Toggle("退出应用时清空历史", isOn: $model.settings.clearHistoryOnQuit)
                 Button("清理预览缓存") { model.clearPreviewCache() }
+            } header: {
+                Text("忽略应用程序")
+            } footer: {
+                Text("退出时清空会同时删除分享扩展导入的聊天附件副本与粘贴图片的临时导出文件。")
             }
         }
         .formStyle(.grouped)

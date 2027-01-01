@@ -57,7 +57,7 @@ struct FileReference: Codable, Equatable, Sendable {
     }
 }
 
-struct ClipboardSource: Codable, Equatable, Sendable {
+struct ClipboardSource: Codable, Equatable, Hashable, Sendable {
     let bundleIdentifier: String?
     let name: String
 }
@@ -88,5 +88,27 @@ struct ClipboardItem: Identifiable, Equatable, Sendable {
 
     static func == (lhs: ClipboardItem, rhs: ClipboardItem) -> Bool {
         lhs.id == rhs.id
+    }
+}
+
+extension ClipboardPayload {
+    /// Returns a user-facing reason when the payload's backing file is no longer
+    /// available. Used to disable stale entries before attempting a paste.
+    func unavailableReason(imageRootDirectory: URL = ImageFileStore.defaultRootDirectory()) -> String? {
+        switch self {
+        case let .files(files):
+            if files.contains(where: { !FileManager.default.fileExists(atPath: $0.path) }) {
+                return "文件已不存在，未更改剪贴板"
+            }
+            return nil
+        case let .image(metadata):
+            let imageURL = imageRootDirectory.appending(path: metadata.relativePath)
+            if !FileManager.default.fileExists(atPath: imageURL.path) {
+                return "图片文件已缺失，未更改剪贴板"
+            }
+            return nil
+        case .text, .url:
+            return nil
+        }
     }
 }

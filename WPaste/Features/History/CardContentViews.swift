@@ -23,6 +23,7 @@ struct TextCardContent: View {
 struct URLCardContent: View {
     let url: URL
     let previewsEnabled: Bool
+    var linkPreviewService: LinkPreviewService?
     @State private var preview: LinkPreview?
 
     var body: some View {
@@ -40,7 +41,8 @@ struct URLCardContent: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .task(id: url) {
-            preview = await LinkPreviewService().preview(for: url, enabled: previewsEnabled)
+            guard let linkPreviewService else { return }
+            preview = await linkPreviewService.preview(for: url, enabled: previewsEnabled)
         }
     }
 }
@@ -49,8 +51,10 @@ struct ImageCardContent: View {
     let metadata: ImageMetadata
 
     var body: some View {
+        let image = loadImage()
+        let dimensions = Self.displayPixelSize(for: image, fallback: metadata)
         VStack(spacing: 8) {
-            if let image = loadImage() {
+            if let image {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFit()
@@ -58,16 +62,24 @@ struct ImageCardContent: View {
             } else {
                 ContentUnavailableView("预览不可用", systemImage: "photo")
             }
-            Text("\(metadata.width) × \(metadata.height)")
+            Text("\(dimensions.width) × \(dimensions.height)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
     private func loadImage() -> NSImage? {
-        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "WPaste", directoryHint: .isDirectory)
-        return NSImage(contentsOf: root.appending(path: metadata.relativePath))
+        NSImage(contentsOf: ImageFileStore.defaultRootDirectory().appending(path: metadata.relativePath))
+    }
+
+    /// Legacy records captured before the Retina pixel-dimension fix store
+    /// point sizes; display actual pixels read-only from the image without
+    /// rewriting the user's database.
+    private static func displayPixelSize(for image: NSImage?, fallback: ImageMetadata) -> PixelSize {
+        if let representation = image?.representations.first(where: { $0.pixelsWide > 0 && $0.pixelsHigh > 0 }) {
+            return PixelSize(width: representation.pixelsWide, height: representation.pixelsHigh)
+        }
+        return PixelSize(width: fallback.width, height: fallback.height)
     }
 }
 

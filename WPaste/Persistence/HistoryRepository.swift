@@ -92,13 +92,25 @@ final class HistoryRepository {
         do {
             let item = try upsert(payload: payload, fingerprint: fingerprint, source: candidate.source, at: date)
             if let previousImagePath, previousImagePath != newlySavedPath {
-                try imageFileStore?.delete(relativePath: previousImagePath)
+                // The record now points at the new image; an old-file cleanup
+                // failure must not roll back or delete the live image. Orphan
+                // cleanup will retry it on the next maintenance pass.
+                try? imageFileStore?.delete(relativePath: previousImagePath)
             }
             return item
         } catch {
             if let newlySavedPath { try? imageFileStore?.delete(relativePath: newlySavedPath) }
             throw error
         }
+    }
+
+    @discardableResult
+    func touch(id: UUID, at date: Date = .now) throws -> ClipboardItem? {
+        let descriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.id == id })
+        guard let existing = try context.fetch(descriptor).first else { return nil }
+        existing.lastUsedAt = date
+        try context.save()
+        return try existing.domainItem()
     }
 
     func delete(id: UUID) throws {
@@ -109,7 +121,7 @@ final class HistoryRepository {
         let memberships = FetchDescriptor<PinboardItemRecord>(predicate: #Predicate { $0.itemID == id })
         try context.fetch(memberships).forEach(context.delete)
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
     }
 
     func clear() throws {
@@ -117,7 +129,7 @@ final class HistoryRepository {
         try context.delete(model: HistoryRecord.self)
         try context.delete(model: PinboardItemRecord.self)
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
     }
 
     @discardableResult
@@ -125,16 +137,42 @@ final class HistoryRepository {
         guard let interval = retention.duration else { return 0 }
         let cutoff = now.addingTimeInterval(-interval)
         let descriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.lastUsedAt < cutoff })
-        let expired = try context.fetch(descriptor)
+        let pinnedIDs = Set(try context.fetch(FetchDescriptor<PinboardItemRecord>()).map(\.itemID))
+        let expired = try context.fetch(descriptor).filter { !pinnedIDs.contains($0.id) }
         let expiredIDs = Set(expired.map(\.id))
         let imagePaths = expired.compactMap(\.imageRelativePath)
         expired.forEach(context.delete)
-        for membership in try context.fetch(FetchDescriptor<PinboardItemRecord>()) where expiredIDs.contains(membership.itemID) {
-            context.delete(membership)
+        if !expiredIDs.isEmpty {
+            for membership in try context.fetch(FetchDescriptor<PinboardItemRecord>()) where expiredIDs.contains(membership.itemID) {
+                context.delete(membership)
+            }
         }
         try context.save()
-        for path in imagePaths { try imageFileStore?.delete(relativePath: path) }
+        try deleteImageFiles(at: imagePaths)
         return expired.count
+    }
+
+    /// Best-effort deletion of image files after the database transaction has
+    /// already committed. Every path is attempted; failures are aggregated so
+    /// callers can still run the remaining cleanup steps and later maintenance
+    /// can reclaim orphaned files.
+    private func deleteImageFiles(at paths: [String]) throws {
+        var failures: [Error] = []
+        for path in paths {
+            do {
+                try imageFileStore?.delete(relativePath: path)
+            } catch {
+                failures.append(error)
+            }
+        }
+        if !failures.isEmpty { throw CleanupError(errors: failures) }
+    }
+
+    /// Removes files under `Images/` that are no longer referenced by any
+    /// history record (for example after an earlier deletion failure).
+    func removeOrphanImages() throws {
+        let referenced = Set(try context.fetch(FetchDescriptor<HistoryRecord>()).compactMap(\.imageRelativePath))
+        try imageFileStore?.removeUnreferencedFiles(keeping: referenced)
     }
 
     func pinboards() throws -> [Pinboard] {
@@ -144,16 +182,20 @@ final class HistoryRepository {
 
     func createPinboard(name: String) throws -> Pinboard {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let record = PinboardRecord(name: cleanName, order: try pinboards().count)
+        guard !cleanName.isEmpty else { throw PersistenceError.invalidPinboardName }
+        let nextOrder = (try pinboards().map(\.order).max() ?? -1) + 1
+        let record = PinboardRecord(name: cleanName, order: nextOrder)
         context.insert(record)
         try context.save()
         return Pinboard(id: record.id, name: record.name, order: record.order)
     }
 
     func renamePinboard(id: UUID, name: String) throws {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty else { throw PersistenceError.invalidPinboardName }
         let descriptor = FetchDescriptor<PinboardRecord>(predicate: #Predicate { $0.id == id })
         guard let record = try context.fetch(descriptor).first else { return }
-        record.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        record.name = cleanName
         try context.save()
     }
 
@@ -177,6 +219,10 @@ final class HistoryRepository {
     }
 
     func add(itemID: UUID, toPinboard pinboardID: UUID) throws {
+        let itemDescriptor = FetchDescriptor<HistoryRecord>(predicate: #Predicate { $0.id == itemID })
+        guard try context.fetch(itemDescriptor).first != nil else { throw PersistenceError.missingItemOrPinboard }
+        let boardDescriptor = FetchDescriptor<PinboardRecord>(predicate: #Predicate { $0.id == pinboardID })
+        guard try context.fetch(boardDescriptor).first != nil else { throw PersistenceError.missingItemOrPinboard }
         let descriptor = FetchDescriptor<PinboardItemRecord>(predicate: #Predicate {
             $0.itemID == itemID && $0.pinboardID == pinboardID
         })
@@ -192,7 +238,7 @@ final class HistoryRepository {
 
 }
 
-private extension HistoryRetention {
+extension HistoryRetention {
     var duration: TimeInterval? {
         switch self {
         case .oneDay: 86_400

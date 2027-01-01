@@ -5,7 +5,7 @@ import Testing
 
 struct SettingsPersistenceTests {
     @Test @MainActor func settingsTitlebarBlendsWithSidebarAndKeepsNativeControls() throws {
-        let model = AppModel(settings: .default)
+        let model = try TestIsolation.makeAppModel(settings: .default)
         defer { model.stop() }
         let view = NSHostingView(rootView: SettingsView(model: model))
         let window = NSWindow(
@@ -27,8 +27,8 @@ struct SettingsPersistenceTests {
         }
     }
 
-    @Test @MainActor func settingsWindowUsesWideCompactLayout() {
-        let model = AppModel(settings: .default)
+    @Test @MainActor func settingsWindowUsesWideCompactLayout() throws {
+        let model = try TestIsolation.makeAppModel(settings: .default)
         defer { model.stop() }
         let view = NSHostingView(rootView: SettingsView(model: model))
         let size = view.fittingSize
@@ -92,10 +92,7 @@ struct SettingsPersistenceTests {
         ])
     }
 
-    private func isolatedDefaults() -> UserDefaults {
-        let suite = "WPasteTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
+    private func isolatedDefaults() -> InMemoryPreferences {
+        InMemoryPreferences()
     }
 }

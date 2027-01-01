@@ -64,5 +64,8 @@ schemes:
         WPaste: all
         WPasteTests: [test]
     test:
+      environmentVariables:
+        WPASTE_TEST_ISOLATION: "1"
+        CFFIXED_USER_HOME: "/tmp/wpaste-tests-home"
       targets:
         - WPasteTests

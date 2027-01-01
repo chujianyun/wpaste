@@ -8,7 +8,7 @@ struct FeatureStoreTests {
     private let source = ClipboardSource(bundleIdentifier: "com.apple.Safari", name: "Safari")
 
     @Test func overlaySettingsButtonOpensSettingsAndReusesWindowAfterClosing() throws {
-        let model = AppModel(settings: .default)
+        let model = try TestIsolation.makeAppModel(settings: .default)
         defer { model.stop() }
         let existingWindows = Set(NSApp.windows.map(ObjectIdentifier.init))
         defer {

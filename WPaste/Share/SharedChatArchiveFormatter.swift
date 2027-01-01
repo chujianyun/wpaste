@@ -29,11 +29,16 @@ struct SharedChatArchiveFormatter: Sendable {
         now: Date = .now
     ) throws -> SharedImportResult {
         let batchDirectory = makeImportDirectory(under: destinationRoot, now: now)
-        let extractedFiles = try ZipArchiveExtractor.extract(
-            archiveURL: archiveURL,
-            to: batchDirectory
-        )
-        return formatExtractedFiles(extractedFiles, extractedDirectory: batchDirectory)
+        do {
+            let extractedFiles = try ZipArchiveExtractor.extract(
+                archiveURL: archiveURL,
+                to: batchDirectory
+            )
+            return formatExtractedFiles(extractedFiles, extractedDirectory: batchDirectory)
+        } catch {
+            try? FileManager.default.removeItem(at: batchDirectory)
+            throw error
+        }
     }
 
     func formatPlainText(_ text: String) -> SharedImportResult {
@@ -58,28 +63,31 @@ struct SharedChatArchiveFormatter: Sendable {
 
         let batchDirectory = makeImportDirectory(under: destinationRoot, now: now)
         let fileManager = FileManager.default
-        try fileManager.createDirectory(at: batchDirectory, withIntermediateDirectories: true)
-
-        var copiedFiles: [URL] = []
-        for url in urls {
-            if url.pathExtension.lowercased() == "zip" {
-                let subDir = batchDirectory.appendingPathComponent(
-                    url.deletingPathExtension().lastPathComponent,
-                    isDirectory: true
-                )
-                let extracted = try ZipArchiveExtractor.extract(archiveURL: url, to: subDir)
-                copiedFiles.append(contentsOf: extracted)
-            } else {
-                let targetURL = uniqueDestinationURL(
-                    forFileNamed: url.lastPathComponent,
-                    in: batchDirectory
-                )
-                try fileManager.copyItem(at: url, to: targetURL)
-                copiedFiles.append(targetURL)
+        do {
+            try fileManager.createDirectory(at: batchDirectory, withIntermediateDirectories: true)
+            var copiedFiles: [URL] = []
+            for url in urls {
+                if url.pathExtension.lowercased() == "zip" {
+                    let subDir = batchDirectory.appendingPathComponent(
+                        url.deletingPathExtension().lastPathComponent,
+                        isDirectory: true
+                    )
+                    let extracted = try ZipArchiveExtractor.extract(archiveURL: url, to: subDir)
+                    copiedFiles.append(contentsOf: extracted)
+                } else {
+                    let targetURL = uniqueDestinationURL(
+                        forFileNamed: url.lastPathComponent,
+                        in: batchDirectory
+                    )
+                    try fileManager.copyItem(at: url, to: targetURL)
+                    copiedFiles.append(targetURL)
+                }
             }
+            return formatExtractedFiles(copiedFiles, extractedDirectory: batchDirectory)
+        } catch {
+            try? fileManager.removeItem(at: batchDirectory)
+            throw error
         }
-
-        return formatExtractedFiles(copiedFiles, extractedDirectory: batchDirectory)
     }
 
     func formatExtractedFiles(
@@ -158,6 +166,31 @@ struct SharedChatArchiveFormatter: Sendable {
             summary: summary,
             extractedDirectory: extractedDirectory,
             attachmentURLs: attachments
+        )
+    }
+
+
+    func merging(plainTexts: [String], into fileResult: SharedImportResult) -> SharedImportResult {
+        let text = cleanText(plainTexts.joined(separator: "\n\n"))
+        guard !text.isEmpty else { return fileResult }
+        let combined: String
+        if fileResult.clipboardText.isEmpty {
+            combined = text
+        } else {
+            combined = "\(text)\n\n---\n\(fileResult.clipboardText)"
+        }
+        let attachmentCount = fileResult.attachmentURLs.count
+        let summary: String
+        if attachmentCount > 0 {
+            summary = "已复制聊天记录（\(combined.count) 字，含 \(attachmentCount) 个附件）"
+        } else {
+            summary = "已复制聊天记录（\(combined.count) 字）"
+        }
+        return SharedImportResult(
+            clipboardText: combined,
+            summary: summary,
+            extractedDirectory: fileResult.extractedDirectory,
+            attachmentURLs: fileResult.attachmentURLs
         )
     }
 

@@ -11,10 +11,10 @@ struct ShortcutPersistence {
         let shortcut: Shortcut
     }
 
-    private let defaults: UserDefaults
+    private let defaults: PreferencesStore
     private let key = "WPaste.Shortcuts.v1"
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: PreferencesStore = UserDefaults.standard) {
         self.defaults = defaults
     }
 
